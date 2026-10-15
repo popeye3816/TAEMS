@@ -1,0 +1,46 @@
+# push·PR마다 코드 검사와 마이그레이션 적용 검사를 한다. 운영 DB·비밀값은 쓰지 않는다.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: 타입·린트·빌드
+    runs-on: ubuntu-latest
+    env:
+      # 빌드에만 쓰는 가짜 값 (실제로 접속하지 않음)
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
+      SUPABASE_SECRET_KEY: ci-placeholder
+      ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+
+  migrations:
+    name: 마이그레이션 적용 검사
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # 빈 Postgres에 supabase/migrations 전체를 처음부터 적용한다
+      - run: npx supabase db start
+      - run: npx supabase db lint --level error

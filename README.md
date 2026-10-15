@@ -48,6 +48,8 @@ npm run dev
 
 http://localhost:3000 에서 로그인한다. 이후 사용자는 **사용자 관리** 메뉴에서 추가한다.
 
+> 운영이 시작된 뒤의 개발은 로컬 Supabase(Docker)와 가짜 데이터로 한다 → [docs/06_개발환경.md](docs/06_개발환경.md)
+
 ### 3. GitHub · Vercel 배포
 
 1. GitHub에 `taems` 저장소(Private)를 만들고 push

@@ -22,16 +22,18 @@
 Next.js 16 (App Router, **cacheComponents 켜짐**, `proxy.ts`) · React 19 · TypeScript · Tailwind 4 · Supabase (Postgres·Auth·Storage, `@supabase/ssr`) · Vercel (서울 icn1, 매일 08:00 KST Cron)
 
 ```bash
-npm run dev            # 로컬 개발 (localhost:3000, 운영 Supabase DB에 연결됨 — 주의)
+npm run db:start       # 로컬 Supabase (Docker). 끄기: npm run db:stop
+npm run db:reset       # 로컬 DB에 마이그레이션 전체 + 가짜 예제 데이터·테스트 계정 (scripts/seed-local.mjs)
+npm run dev            # localhost:3000 — .env.development.local이 있으면 로컬 DB, 없으면 운영 DB
 npm run typecheck      # tsc
 npm run lint
 npm run build
-npm run db:types       # DB 스키마 → src/lib/database.types.ts
-npx supabase db push   # supabase/migrations/ 반영 (운영 DB)
+npm run release        # 운영 반영: 검사 → 운영 DB 마이그레이션(확인) → main push
+npm run db:types       # 운영 DB 스키마 → src/lib/database.types.ts
 npm run backup -- --files
 ```
 
-배포: `main`에 push하면 Vercel이 자동 배포한다. 변경 후에는 typecheck·lint·build를 통과시키고 push한다.
+개발 흐름: 로컬 Supabase에서 확인 → `npm run release`. 자세한 내용 [docs/06_개발환경.md](docs/06_개발환경.md). Vercel은 `main`만 배포하고, 모든 push에 GitHub Actions CI(타입·린트·빌드·마이그레이션 적용)가 돈다. `npm run release`는 확인을 묻는 단계가 있으므로 Claude는 사용자 승인 후 `--yes`로 실행한다.
 
 ## 구조
 
@@ -58,7 +60,7 @@ scripts/import/                 기존 엑셀·문서 가져오기 (.import/ 결
 - **파일 업로드**: Vercel은 4.5MB 넘는 요청을 못 받으므로 브라우저 → Storage 직접 업로드(서명 업로드 URL, `prepareUpload` → `uploadToSignedUrl` → confirm 액션). Storage 경로에 한글 금지(uuid 사용), 원래 이름은 DB에.
 - **Supabase 인증 설정**: `supabase/config.toml`의 `[auth.email].enable_signup`은 **이메일 로그인 자체를 켜는 스위치**다. false로 하면 전원 로그인 불가(2026-10-15 사고). 회원가입 차단은 `[auth].enable_signup = false`. `config push` 전에 diff를 확인한다.
 - **비밀값**: `.env.local`, `.secrets/`, `.import/`, `backups/`는 git 제외. 커밋 전 `git diff --cached`에 키·실제 고객 전화번호가 없는지 확인한다. `ENCRYPTION_KEY`는 바꾸면 기존 암호문을 못 읽는다.
-- **사용자 계정으로 로그인하지 않는다**: Claude는 실제 계정 비밀번호를 입력해 로그인하지 않는다. 로그인 후 화면은 사용자에게 확인을 요청하고, 서버 로직은 service_role 스크립트로 검증한다(테스트 데이터는 지운다).
+- **사용자 계정으로 로그인하지 않는다**: Claude는 실제(운영) 계정 비밀번호를 입력해 로그인하지 않는다. 화면 검증은 로컬 Supabase의 테스트 계정(`test-*@unipoint.co.kr`, 시드 스크립트)으로 localhost에서 한다. 운영 화면은 사용자에게 확인을 요청한다.
 - **고객 데이터**: 지식베이스·문서에 고객 IP·연락처를 넣지 않는다(가져오기 시 마스킹). 접속정보는 고객사 화면의 암호화 필드로만.
 
 ## 결정된 사항 (다시 묻지 말 것)
