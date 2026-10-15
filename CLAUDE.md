@@ -24,6 +24,7 @@ Next.js 16 (App Router, **cacheComponents 켜짐**, `proxy.ts`) · React 19 · T
 ```bash
 npm run db:start       # 로컬 Supabase (Docker). 끄기: npm run db:stop
 npm run db:reset       # 로컬 DB에 마이그레이션 전체 + 가짜 예제 데이터·테스트 계정 (scripts/seed-local.mjs)
+npm run db:pull-prod   # 로컬 DB를 운영 데이터로 맞춤 (운영 DB 읽기 — 사용자가 직접 실행)
 npm run dev            # localhost:3000 — .env.development.local이 있으면 로컬 DB, 없으면 운영 DB
 npm run typecheck      # tsc
 npm run lint

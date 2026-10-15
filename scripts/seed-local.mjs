@@ -3,33 +3,9 @@
 // 운영 DB에 실수로 넣지 않도록 URL이 로컬 주소가 아니면 멈춘다.
 import { createCipheriv, randomBytes } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import { TEST_ACCOUNTS as ACCOUNTS, TEST_PASSWORD, assertLocalSupabase } from "./local-test-accounts.mjs";
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-const key = process.env.SUPABASE_SECRET_KEY ?? "";
-const host = (() => {
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return "";
-  }
-})();
-if (!["127.0.0.1", "localhost"].includes(host)) {
-  console.error(`로컬 Supabase가 아닙니다(${url || "URL 없음"}). .env.development.local을 확인하세요.`);
-  process.exit(1);
-}
-if (!key) {
-  console.error(".env.development.local에 SUPABASE_SECRET_KEY가 필요합니다.");
-  process.exit(1);
-}
-
-// 테스트 계정 — 로컬 전용. 운영에는 만들지 않는다.
-const TEST_PASSWORD = "local-test-1234";
-const ACCOUNTS = [
-  { email: "test-admin@unipoint.co.kr", name: "테스트관리자", role: "admin" },
-  { email: "test-eng1@unipoint.co.kr", name: "테스트엔지니어1", role: "engineer" },
-  { email: "test-eng2@unipoint.co.kr", name: "테스트엔지니어2", role: "engineer" },
-  { email: "test-sales@unipoint.co.kr", name: "테스트영업", role: "sales" },
-];
+const { url, key } = assertLocalSupabase();
 
 // 접속정보 암호화 (src/lib/crypto.ts와 같은 형식)
 const ENC_KEY = Buffer.from(process.env.ENCRYPTION_KEY ?? "", "base64");
@@ -218,5 +194,5 @@ await insert("kb_articles", [
 ]);
 
 console.log(`완료: 고객사 ${customers.length}, 시스템 ${systems.length}, 이슈 ${issues.length}, 점검 ${thisMonth.length}(${year}-${month})`);
-console.log("테스트 계정 (비밀번호는 scripts/seed-local.mjs의 TEST_PASSWORD):");
+console.log("테스트 계정 (비밀번호는 scripts/local-test-accounts.mjs의 TEST_PASSWORD):");
 for (const a of ACCOUNTS) console.log(`  ${a.role.padEnd(8)} ${a.email}`);

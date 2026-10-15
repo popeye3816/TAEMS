@@ -12,6 +12,7 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset && npm run db:seed",
     "db:seed": "node --env-file=.env.development.local scripts/seed-local.mjs",
+    "db:pull-prod": "node --env-file=.env.development.local scripts/pull-prod.mjs",
     "release": "node scripts/release.mjs",
     "typecheck": "tsc --noEmit",
     "import:extract": "python scripts/import/extract.py",
