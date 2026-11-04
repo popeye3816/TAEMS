@@ -129,6 +129,8 @@ backup)
 import|restore)
   need_env
   src="${1:?덤프 파일 또는 백업 폴더를 지정하세요}"
+  # docker run -v는 절대 경로만 받는다
+  src="$(cd "$(dirname "$src")" && pwd)/$(basename "$src")"
   if [ "$cmd" = restore ]; then dump="$src/data.sql"; files=""; else dump="$src"; files="${2:-}"; fi
   [ -f "$dump" ] || { echo "파일이 없습니다: $dump"; exit 1; }
   read -r -p "DB의 데이터를 모두 지우고 $dump 로 바꿉니다. 계속할까요? (y/N) " yn
@@ -152,6 +154,8 @@ import|restore)
   if [ -n "$files" ]; then
     dc --profile tools run --rm --build --no-deps -v "$(cd "$files" && pwd):/files:ro" tools node scripts/upload-files.mjs /files
   fi
+  # 클라우드 데이터에는 작업 일정이 없으므로 점검 날짜를 일정으로 옮긴다 (이미 있으면 건너뜀)
+  echo "점검 날짜 → 작업 일정: $(psql_db -At -c "select public.backfill_work_schedules()")건"
   psql_db -At -c "select 'customers', count(*) from customers union all select 'profiles', count(*) from profiles
     union all select 'issues', count(*) from issues union all select 'files', count(*) from storage.objects" | tr '|' ' '
   echo "완료. 클라우드에서 옮겼다면 deploy/.env의 ENCRYPTION_KEY가 운영 키와 같은지 확인하고 bash deploy/taems.sh up"

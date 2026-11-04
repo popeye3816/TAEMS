@@ -15,6 +15,8 @@ import { ActionForm, ConfirmSubmit, Field } from "@/components/action-form";
 import { IssueFileUpload } from "@/components/file-upload";
 import { formatSize } from "@/components/report-files";
 import { Elapsed, IssueStatusBadge, SeverityBadge } from "@/components/issue-badges";
+import { LinkedSchedules } from "@/components/linked-schedules";
+import { listLinkedSchedules } from "@/lib/work-schedules";
 import { IssueForm } from "../issue-form";
 import {
   addComment,
@@ -42,11 +44,12 @@ async function IssueView({ params }: Pick<Props, "params">) {
   const issue = await getIssue(id);
   if (!issue) notFound();
 
-  const [engineers, related, customers, similar] = await Promise.all([
+  const [engineers, related, customers, similar, schedules] = await Promise.all([
     listStaff("engineer"),
     listCustomerIssues(issue.customer_id, issue.id, 10),
     listCustomerOptions(),
     suggestKb(`${issue.title} ${(issue.description ?? "").slice(0, 200)}`, 5, issue.id),
+    listLinkedSchedules({ issueId: issue.id }),
   ]);
   const me = engineers.find((e) => e.profile_id === user.id);
   const isAdmin = user.role === "admin";
@@ -258,6 +261,8 @@ async function IssueView({ params }: Pick<Props, "params">) {
               <p className="text-xs text-slate-500">상태 변경은 담당자({issue.assignee.name})와 관리자가 합니다.</p>
             )}
           </section>
+
+          <LinkedSchedules rows={schedules} newHref={`/schedule/work/new?issue=${issue.id}`} />
 
           <section className="card p-4">
             <h2 className="text-sm font-semibold text-slate-900">비슷한 지식</h2>

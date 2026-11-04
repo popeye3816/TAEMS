@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatDateTime, requestTime, todayKst } from "@/lib/format";
 import { STATUS_LABEL, STATUS_STYLE, type InspectionStatus } from "@/lib/inspection-fields";
 import { overdue } from "@/lib/issue-fields";
+import { DAY_PART_LABEL, KIND_LABEL, KIND_STYLE, formatRange, type DayPart, type ScheduleKind } from "@/lib/schedule-fields";
 import { ContentSkeleton } from "@/components/page-header";
 import { Elapsed, IssueStatusBadge, SeverityBadge } from "@/components/issue-badges";
 
@@ -142,8 +143,10 @@ async function EngineerDashboard({ user }: { user: CurrentUser }) {
     return <Empty>직원 명단에 연결되지 않은 계정입니다. 관리자에게 연결을 요청하세요.</Empty>;
   }
   const [{ data: upcoming }, { data: noReport }, { data: issues }, { data: kb }] = await Promise.all([
-    supabase.from("inspections").select("id, scheduled_date, method, status, customer:customers(name)")
-      .eq("engineer_id", me.id).in("status", ["planned", "scheduled"]).gte("scheduled_date", today).lte("scheduled_date", addDays(today, 14)).order("scheduled_date"),
+    supabase.from("work_schedules")
+      .select("id, kind, title, start_date, end_date, day_part, method, customer:customers(name), engineers:work_schedule_engineers!inner(staff_id)")
+      .eq("engineers.staff_id", me.id).in("status", ["planned", "confirmed"])
+      .gte("end_date", today).lte("start_date", addDays(today, 14)).order("start_date"),
     supabase.from("inspections").select("id, year, month, customer:customers(name)").eq("engineer_id", me.id).eq("status", "done"),
     supabase.from("issues").select("id, number, title, status, severity, received_at, assignee_id, customer:customers(name)").eq("assignee_id", me.id).neq("status", "resolved").order("received_at"),
     supabase.from("kb_articles").select("id, number, title, category, updated_at").eq("status", "published").order("updated_at", { ascending: false }).limit(5),
@@ -151,13 +154,18 @@ async function EngineerDashboard({ user }: { user: CurrentUser }) {
 
   return (
     <div className="grid gap-5 lg:grid-cols-2">
-      <Panel title="2주 안의 내 점검" href={`/schedule?mine=1`}>
-        {(upcoming ?? []).length === 0 ? <Empty>예정된 점검이 없습니다. 날짜 미정인 점검은 월별 일정에서 확인하세요.</Empty> : (
+      <Panel title="2주 안의 내 일정" href={`/schedule?mine=1`}>
+        {(upcoming ?? []).length === 0 ? <Empty>예정된 일정이 없습니다. 일정 미정인 점검은 월별 일정에서 확인하세요.</Empty> : (
           <ul className="space-y-2 text-sm">
-            {upcoming!.map((i) => (
-              <li key={i.id} className="flex items-center justify-between gap-3">
-                <Link href={`/schedule/${i.id}`} className="text-blue-800 hover:underline">{i.customer.name}</Link>
-                <span className="text-xs text-slate-500">{i.scheduled_date} · {i.method}</span>
+            {upcoming!.map((s) => (
+              <li key={s.id} className="flex items-center justify-between gap-3">
+                <span className="min-w-0 truncate">
+                  <span className={clsx("mr-1.5 rounded border px-1 py-0.5 text-xs", KIND_STYLE[s.kind as ScheduleKind])}>{KIND_LABEL[s.kind as ScheduleKind]}</span>
+                  <Link href={`/schedule/work/${s.id}`} className="text-blue-800 hover:underline">{s.customer?.name ?? s.title ?? "사내 일정"}</Link>
+                </span>
+                <span className="shrink-0 text-xs text-slate-500">
+                  {formatRange(s.start_date, s.end_date)}{s.day_part !== "all" && ` ${DAY_PART_LABEL[s.day_part as DayPart]}`} · {s.method}
+                </span>
               </li>
             ))}
           </ul>

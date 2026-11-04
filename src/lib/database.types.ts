@@ -1263,11 +1263,146 @@ export type Database = {
           },
         ]
       }
+      work_schedule_engineers: {
+        Row: {
+          schedule_id: string
+          staff_id: string
+        }
+        Insert: {
+          schedule_id: string
+          staff_id: string
+        }
+        Update: {
+          schedule_id?: string
+          staff_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "work_schedule_engineers_schedule_id_fkey"
+            columns: ["schedule_id"]
+            isOneToOne: false
+            referencedRelation: "work_schedules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "work_schedule_engineers_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      work_schedules: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          customer_id: string | null
+          day_part: string
+          end_date: string
+          id: string
+          inspection_id: string | null
+          issue_id: string | null
+          kind: string
+          method: string
+          note: string | null
+          start_date: string
+          status: string
+          title: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string | null
+          day_part?: string
+          end_date: string
+          id?: string
+          inspection_id?: string | null
+          issue_id?: string | null
+          kind: string
+          method?: string
+          note?: string | null
+          start_date: string
+          status?: string
+          title?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string | null
+          day_part?: string
+          end_date?: string
+          id?: string
+          inspection_id?: string | null
+          issue_id?: string | null
+          kind?: string
+          method?: string
+          note?: string | null
+          start_date?: string
+          status?: string
+          title?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "work_schedules_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "work_schedules_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "work_schedules_inspection_id_fkey"
+            columns: ["inspection_id"]
+            isOneToOne: false
+            referencedRelation: "inspections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "work_schedules_issue_id_fkey"
+            columns: ["issue_id"]
+            isOneToOne: false
+            referencedRelation: "issues"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "work_schedules_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      backfill_work_schedules: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      is_schedule_engineer: {
+        Args: { p_schedule_id: string }
+        Returns: boolean
+      }
+      sync_inspection_date_for: {
+        Args: { p_inspection_id: string }
+        Returns: undefined
+      }
       current_user_role: {
         Args: never
         Returns: Database["public"]["Enums"]["user_role"]

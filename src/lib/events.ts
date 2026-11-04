@@ -2,6 +2,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { adminRecipients, notify, staffRecipients } from "@/lib/notify";
 import { todayKst } from "@/lib/format";
+import { KIND_LABEL, type ScheduleKind } from "@/lib/schedule-fields";
 
 // 화면에서 일어난 일에 대한 알림. 서버 액션에서 after()로 호출해 응답을 늦추지 않는다.
 // 알림 실패가 업무 처리를 막지 않도록 오류는 기록만 한다.
@@ -31,6 +32,31 @@ export function reportUploaded(inspectionId: string) {
       recipients: await staffRecipients([i.customer.sales_rep_id]),
       dedupeKey: `report-uploaded:${i.id}:${todayKst()}`,
       team: true,
+    });
+  });
+}
+
+// 작업 일정 배정 → 새로 들어간 담당 엔지니어
+export function scheduleAssigned(scheduleId: string, staffIds: string[]) {
+  return safe("일정 배정", async () => {
+    const db = createAdminClient();
+    const { data: s } = await db
+      .from("work_schedules")
+      .select("id, kind, title, start_date, end_date, day_part, method, customer:customers(name, visit_procedure)")
+      .eq("id", scheduleId)
+      .single();
+    if (!s) return;
+    const range = s.start_date === s.end_date ? s.start_date : `${s.start_date}~${s.end_date}`;
+    const part = s.day_part === "am" ? " 오전" : s.day_part === "pm" ? " 오후" : "";
+    await notify({
+      type: "schedule_assigned",
+      title: `[${KIND_LABEL[s.kind as ScheduleKind] ?? s.kind}] ${s.customer?.name ?? s.title ?? "일정"} ${range}${part} (${s.method})`,
+      body: [s.title, s.method === "방문" && s.customer?.visit_procedure ? `출입 절차: ${s.customer.visit_procedure.slice(0, 200)}` : null]
+        .filter(Boolean)
+        .join("\n") || null,
+      link: `/schedule/work/${s.id}`,
+      recipients: await staffRecipients(staffIds),
+      dedupeKey: `schedule-assigned:${s.id}:${s.start_date}`,
     });
   });
 }

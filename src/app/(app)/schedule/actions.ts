@@ -141,37 +141,59 @@ export async function addInspection(_prev: FormState, fd: FormData): Promise<For
     .eq("id", customer_id)
     .single();
   const primary = customer?.assignments.find((a) => a.role === "primary" && a.ended_on === null);
-  const { error } = await supabase.from("inspections").insert({
-    customer_id,
-    year: d.getFullYear(),
-    month: d.getMonth() + 1,
-    scheduled_date: date,
-    status: "scheduled",
-    method: text(fd, "method") === "원격" ? "원격" : "방문",
-    engineer_id: text(fd, "engineer_id") ?? primary?.staff_id ?? null,
-    products: customer?.products ?? [],
-    summary: text(fd, "summary"),
-    updated_by: user.id,
-  });
+  const method = text(fd, "method") === "원격" ? "원격" : "방문";
+  const engineerId = text(fd, "engineer_id") ?? primary?.staff_id ?? null;
+  const { data: insp, error } = await supabase
+    .from("inspections")
+    .insert({
+      customer_id,
+      year: d.getFullYear(),
+      month: d.getMonth() + 1,
+      scheduled_date: date,
+      status: "scheduled",
+      method,
+      engineer_id: engineerId,
+      products: customer?.products ?? [],
+      summary: text(fd, "summary"),
+      updated_by: user.id,
+    })
+    .select("id")
+    .single();
   const err = fail(error, "점검 추가");
   if (err) return err;
+
+  // 달력·엔지니어별 보기에 나오도록 같은 날짜의 작업 일정도 만든다
+  const { data: sch } = await supabase
+    .from("work_schedules")
+    .insert({
+      kind: "inspection",
+      customer_id,
+      start_date: date,
+      end_date: date,
+      method,
+      status: "confirmed",
+      inspection_id: insp!.id,
+      title: text(fd, "summary"),
+      created_by: user.id,
+      updated_by: user.id,
+    })
+    .select("id")
+    .single();
+  if (sch && engineerId) await supabase.from("work_schedule_engineers").insert({ schedule_id: sch.id, staff_id: engineerId });
   refresh();
   return { ok: "추가했습니다." };
 }
 
-// 일정 표에서 날짜·상태·방식·담당 변경 (담당 변경은 관리자만)
+// 점검 목록에서 상태·방식·책임 담당 변경 (담당 변경은 관리자만). 날짜는 작업 일정에서 정한다.
 export async function updateSchedule(fd: FormData) {
   const user = await requireStaff();
   const id = String(fd.get("id"));
   const status = text(fd, "status");
-  const date = text(fd, "scheduled_date");
-  const patch: TablesUpdate<"inspections"> = { scheduled_date: date, updated_by: user.id };
+  const patch: TablesUpdate<"inspections"> = { updated_by: user.id };
   if (status && (INSPECTION_STATUSES as readonly string[]).includes(status)) patch.status = status as InspectionStatus;
-  else if (date) patch.status = "scheduled";
   const method = text(fd, "method");
   if (method === "방문" || method === "원격") patch.method = method;
   if (user.role === "admin" && fd.has("engineer_id")) patch.engineer_id = text(fd, "engineer_id");
-  if (patch.status === "planned" && date) patch.status = "scheduled";
 
   const supabase = await createClient();
   await supabase.from("inspections").update(patch).eq("id", id);

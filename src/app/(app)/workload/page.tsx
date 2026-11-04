@@ -5,6 +5,7 @@ import { pathRoles } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 import { requestTime, todayKst } from "@/lib/format";
 import { shiftMonth } from "@/lib/inspection-fields";
+import { monthRange, workDays } from "@/lib/schedule-fields";
 import { ContentSkeleton, PageHeader } from "@/components/page-header";
 
 export default function WorkloadPage() {
@@ -21,7 +22,7 @@ export default function WorkloadPage() {
   );
 }
 
-type Cell = { insp: number; visit: number; projected: boolean; issues: number };
+type Cell = { insp: number; visit: number; projected: boolean; issues: number; days: number };
 
 async function Workload() {
   await requireRole(pathRoles("/workload"));
@@ -33,7 +34,9 @@ async function Workload() {
   const fromIso = `${from.year}-${String(from.month).padStart(2, "0")}-01`;
   const since90 = new Date(requestTime() - 90 * 86_400_000).toISOString();
 
-  const [{ data: engineers }, { data: insp }, { data: plans }, { data: issues }, { data: resolved }, { data: assigns }] = await Promise.all([
+  const last = months[months.length - 1];
+  const toIso = monthRange(last.year, last.month).to;
+  const [{ data: engineers }, { data: insp }, { data: plans }, { data: issues }, { data: resolved }, { data: assigns }, { data: schedules }] = await Promise.all([
     supabase.from("staff").select("id, name").eq("kind", "engineer").eq("is_active", true).order("name"),
     supabase.from("inspections").select("plan_id, year, month, method, engineer_id, status").gte("year", from.year).neq("status", "canceled"),
     supabase.from("inspection_plans")
@@ -42,12 +45,14 @@ async function Workload() {
     supabase.from("issues").select("assignee_id, received_at, status").gte("received_at", fromIso),
     supabase.from("issues").select("assignee_id, received_at, resolved_at").eq("status", "resolved").gte("resolved_at", since90),
     supabase.from("engineer_assignments").select("staff_id, role, customer:customers(status, support_level)").is("ended_on", null),
+    supabase.from("work_schedules").select("start_date, end_date, day_part, engineers:work_schedule_engineers(staff_id)")
+      .neq("status", "canceled").lte("start_date", toIso).gte("end_date", fromIso),
   ]);
 
   const grid = new Map<string, Cell>(); // `${staffId}|${y}-${m}`
   const cell = (s: string, y: number, m: number) => {
     const k = `${s}|${key(y, m)}`;
-    if (!grid.has(k)) grid.set(k, { insp: 0, visit: 0, projected: false, issues: 0 });
+    if (!grid.has(k)) grid.set(k, { insp: 0, visit: 0, projected: false, issues: 0, days: 0 });
     return grid.get(k)!;
   };
   const inRange = new Set(months.map((x) => key(x.year, x.month)));
@@ -71,6 +76,14 @@ async function Workload() {
       c.insp++;
       c.projected = true;
       if (p.method === "방문" || (p.method === "혼합" && p.visit_months.includes(mo.month))) c.visit++;
+    }
+  }
+  // 작업 일정 일수 (정기점검·장애지원 등 모두, 여러 날 일정은 달마다 나눠 센다)
+  for (const s of schedules ?? []) {
+    for (const mo of months) {
+      const r = monthRange(mo.year, mo.month);
+      const d = workDays(s, r.from, r.to);
+      if (d > 0) for (const e of s.engineers) cell(e.staff_id, mo.year, mo.month).days += d;
     }
   }
   for (const i of issues ?? []) {
@@ -106,7 +119,7 @@ async function Workload() {
     <div className="space-y-6">
       <section className="card overflow-x-auto p-5">
         <h2 className="text-sm font-semibold text-slate-900">월별 점검 건수 (방문)</h2>
-        <p className="mt-0.5 text-xs text-slate-500">색이 진할수록 많습니다. <span className="italic">기울임</span>은 점검 주기로 예상한 값, 아래 줄 숫자는 그 달에 맡은 이슈 수입니다.</p>
+        <p className="mt-0.5 text-xs text-slate-500">색이 진할수록 점검이 많습니다. <span className="italic">기울임</span>은 점검 주기로 예상한 값입니다. 아래 줄은 작업 일정 일수(정기점검·장애지원 등 모두, 오전·오후는 0.5일)와 그 달에 맡은 이슈 수입니다.</p>
         <table className="mt-3 w-full min-w-[720px] text-sm">
           <thead>
             <tr className="text-xs text-slate-500">
@@ -130,11 +143,11 @@ async function Workload() {
                       <div
                         className={clsx("rounded px-2 py-1.5 text-center", c?.projected && "italic", ratio > 0.6 ? "text-white" : "text-slate-800")}
                         style={{ backgroundColor: c?.insp ? `rgba(29, 78, 216, ${0.12 + ratio * 0.78})` : "#f8fafc" }}
-                        title={c ? `점검 ${c.insp} (방문 ${c.visit}) · 이슈 ${c.issues}` : "없음"}
+                        title={c ? `점검 ${c.insp} (방문 ${c.visit}) · 일정 ${c.days}일 · 이슈 ${c.issues}` : "없음"}
                       >
                         <span className="font-semibold">{c?.insp ?? 0}</span>
                         <span className="text-xs opacity-80"> ({c?.visit ?? 0})</span>
-                        <div className="text-[11px] opacity-80">이슈 {c?.issues ?? 0}</div>
+                        <div className="text-[11px] opacity-80">일정 {c?.days ?? 0}일 · 이슈 {c?.issues ?? 0}</div>
                       </div>
                     </td>
                   );

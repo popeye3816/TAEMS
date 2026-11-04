@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { adminRecipients, notify, staffRecipients, type Recipient } from "@/lib/notify";
 import { overdue } from "@/lib/issue-fields";
 import { todayKst } from "@/lib/format";
+import { KIND_LABEL, type ScheduleKind } from "@/lib/schedule-fields";
 
 // 매일 아침 8시(한국 시간) Vercel Cron이 호출한다. vercel.json 참고.
 // CRON_SECRET이 맞는 요청만 처리한다. 같은 날 다시 호출돼도 알림은 한 번만 간다.
@@ -44,6 +45,29 @@ export async function GET(req: NextRequest) {
     });
   }
   result.점검_D3 = soon?.length ?? 0;
+
+  // 1-1) 작업 일정 하루 전 → 담당 엔지니어 (장애지원·기술지원·여러 날 일정 포함)
+  const d1 = addDays(today, 1);
+  const { data: tomorrow } = await db
+    .from("work_schedules")
+    .select("id, kind, title, start_date, end_date, day_part, method, customer:customers(name, visit_procedure), engineers:work_schedule_engineers(staff_id)")
+    .eq("start_date", d1)
+    .in("status", ["planned", "confirmed"]);
+  for (const s of tomorrow ?? []) {
+    const range = s.start_date === s.end_date ? s.start_date : `${s.start_date}~${s.end_date}`;
+    const part = s.day_part === "am" ? " 오전" : s.day_part === "pm" ? " 오후" : "";
+    await notify({
+      type: "schedule_due",
+      title: `내일 ${KIND_LABEL[s.kind as ScheduleKind] ?? ""}: ${s.customer?.name ?? s.title ?? "일정"} (${range}${part}, ${s.method})`,
+      body: [s.title, s.method === "방문" && s.customer?.visit_procedure ? `출입 절차: ${s.customer.visit_procedure.slice(0, 200)}` : null]
+        .filter(Boolean)
+        .join("\n") || null,
+      link: `/schedule/work/${s.id}`,
+      recipients: await staffRecipients(s.engineers.map((e) => e.staff_id)),
+      dedupeKey: `schedule-d1:${s.id}:${s.start_date}`,
+    });
+  }
+  result.일정_D1 = tomorrow?.length ?? 0;
 
   // 2) 지연 이슈 → 담당자별 목록, 관리자에게 전체 요약
   const { data: open } = await db

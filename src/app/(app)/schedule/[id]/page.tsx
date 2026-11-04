@@ -11,6 +11,8 @@ import { describePlan } from "@/lib/inspection-cycle";
 import { ContentSkeleton } from "@/components/page-header";
 import { ReportUpload } from "@/components/file-upload";
 import { ReportFileList } from "@/components/report-files";
+import { LinkedSchedules } from "@/components/linked-schedules";
+import { listLinkedSchedules } from "@/lib/work-schedules";
 
 type Props = PageProps<"/schedule/[id]">;
 
@@ -27,6 +29,7 @@ async function InspectionView({ params }: Pick<Props, "params">) {
   const { id } = await params;
   const insp = await getInspection(id);
   if (!insp) notFound();
+  const schedules = await listLinkedSchedules({ inspectionId: insp.id });
   const templates = (await listReportTemplates(insp.customer.id))
     .filter((t) => !t.product || insp.products.includes(t.product))
     .sort((a, b) => Number(Boolean(b.customer_id)) - Number(Boolean(a.customer_id)));
@@ -69,6 +72,8 @@ async function InspectionView({ params }: Pick<Props, "params">) {
           점검 중 발견한 문제를 이슈로 등록
         </Link>
       </div>
+
+      <LinkedSchedules rows={schedules} newHref={`/schedule/work/new?inspection=${insp.id}`} title="방문·원격 일정 (여러 날·여러 번 가능)" />
 
       {(insp.customer.visit_procedure || insp.customer.inspection_method) && (
         <section className="card grid gap-4 p-4 text-sm md:grid-cols-2">
