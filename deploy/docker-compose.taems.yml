@@ -1,0 +1,114 @@
+# TAEMS 내부 서버 구성 — Supabase 공식 구성(supabase/docker-compose.yml)에 덧붙인다.
+# 직접 docker compose를 부르지 말고 deploy/taems.sh를 쓴다.
+# 경로는 첫 번째 파일 위치(deploy/supabase/) 기준이다.
+#
+# 접속: http://${TAEMS_HOST}:${TAEMS_PORT} 하나로 앱과 Supabase API(/auth/v1, /rest/v1, /storage/v1)를 함께 연다.
+# 앱 컨테이너도 같은 주소로 Supabase를 부른다(프록시에 같은 이름을 붙임) → 코드 수정 없이 서명 URL·쿠키가 맞는다.
+
+services:
+  # ── 우리 앱 ──────────────────────────────────────────────────────
+  app:
+    container_name: taems-app
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${TAEMS_URL}
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${ANON_KEY}
+    image: taems-app:latest
+    restart: unless-stopped
+    depends_on:
+      api-gw:
+        condition: service_healthy
+    environment:
+      NEXT_PUBLIC_SUPABASE_URL: ${TAEMS_URL}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${ANON_KEY}
+      SUPABASE_SECRET_KEY: ${SERVICE_ROLE_KEY}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      APP_URL: ${TAEMS_URL}
+      CRON_SECRET: ${CRON_SECRET}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      KAKAOWORK_BOT_KEY: ${KAKAOWORK_BOT_KEY:-}
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+
+  # ── 관리 스크립트 실행용 (평소에는 안 뜸, taems.sh seed / import가 부름) ──
+  tools:
+    profiles: ["tools"]
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+      target: tools
+    image: taems-tools:latest
+    environment:
+      NEXT_PUBLIC_SUPABASE_URL: ${TAEMS_URL}
+      SUPABASE_SECRET_KEY: ${SERVICE_ROLE_KEY}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+
+  # ── 앞단 프록시: 주소 하나로 앱과 Supabase API를 나눠 보낸다 ──────
+  proxy:
+    container_name: taems-proxy
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "${TAEMS_BIND:-0.0.0.0}:${TAEMS_PORT}:${TAEMS_PORT}"
+    environment:
+      TAEMS_PORT: ${TAEMS_PORT}
+    volumes:
+      - ../Caddyfile:/etc/caddy/Caddyfile:ro
+    networks:
+      default:
+        aliases:
+          - ${TAEMS_HOST}
+
+  # ── 매일 08:00(KST) 정기 알림 호출 (Vercel Cron 대신) ──────────────
+  cron:
+    container_name: taems-cron
+    image: alpine:3.22
+    restart: unless-stopped
+    depends_on:
+      - app
+    environment:
+      CRON_SECRET: ${CRON_SECRET}
+    # 23:00 UTC = 08:00 KST
+    command:
+      - /bin/sh
+      - -c
+      - |
+        echo "0 23 * * * wget -q -O - --header \"Authorization: Bearer $$CRON_SECRET\" http://app:3000/api/cron/daily && echo" > /etc/crontabs/root
+        exec crond -f -l 8
+
+  # ── Supabase 쪽 조정 ────────────────────────────────────────────
+  # 관리 화면(Studio)·API 게이트웨이는 이 PC 안에서만 (http://127.0.0.1:8000, 관리자 아이디·비밀번호 필요)
+  api-gw:
+    ports: !override
+      - "127.0.0.1:${API_GW_HTTP_PORT:-8000}:8000"
+
+  # DB 접속(백업·마이그레이션)은 이 PC 안에서만
+  supavisor:
+    ports: !override
+      - "127.0.0.1:${POSTGRES_PORT}:5432"
+      - "127.0.0.1:${POOLER_PROXY_PORT_TRANSACTION}:6543"
+
+  # DB·파일은 Docker 볼륨에 둔다 (Windows 폴더에 두면 권한·속도 문제)
+  db:
+    volumes:
+      - taems-db:/var/lib/postgresql/data
+  storage:
+    volumes:
+      - taems-storage:/var/lib/storage
+  imgproxy:
+    volumes:
+      - taems-storage:/var/lib/storage
+
+  # TAEMS가 쓰지 않는 서비스는 띄우지 않는다
+  realtime:
+    profiles: ["unused"]
+  functions:
+    profiles: ["unused"]
+
+volumes:
+  taems-db:
+  taems-storage:

@@ -2,6 +2,8 @@
 
 이 파일은 Claude Code가 이 저장소에서 작업할 때 읽는 지침이다. 처음이면 **[docs/05_인수인계.md](docs/05_인수인계.md)를 먼저 읽는다.** 1차 프로젝트는 2026-10-15 완료([07_1차_완료보고서](docs/07_1차_완료보고서.md)), 2차는 [08_2차_프로젝트_준비](docs/08_2차_프로젝트_준비.md)에서 범위를 정하고 시작한다.
 
+**2026-11-04부터 내부 시스템으로 이전 중**: 클라우드(Vercel·Supabase) → 노트북(WSL2 Ubuntu + Docker Engine, 셀프호스팅 Supabase) → 테스트 → 회사 개발 서버. 구성·명령은 [docs/09_내부시스템_이전.md](docs/09_내부시스템_이전.md), 운영 명령은 `bash deploy/taems.sh`. 노트북에서는 Docker Desktop을 쓰지 않는다(시작 오류 반복). `deploy/supabase/`는 Supabase 공식 파일이라 수정하지 않는다.
+
 @AGENTS.md
 
 ## 사용자와 대화 규칙

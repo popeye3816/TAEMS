@@ -1,0 +1,2 @@
+# Supabase 공식 셀프호스팅 구성 (수정하지 않음)
+# 출처: https://github.com/supabase/supabase/tree/706dba6/docker (2026-11-04)

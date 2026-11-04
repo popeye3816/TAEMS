@@ -18,7 +18,8 @@ export function assertLocalSupabase() {
   } catch {
     // 아래에서 처리
   }
-  if (!["127.0.0.1", "localhost"].includes(host)) {
+  // taems.localhost 등 *.localhost는 내부 서버 구성을 이 PC에서 시험할 때 쓰는 주소
+  if (!["127.0.0.1", "localhost"].includes(host) && !host.endsWith(".localhost")) {
     console.error(`로컬 Supabase가 아닙니다(${url || "URL 없음"}). .env.development.local을 확인하세요.`);
     process.exit(1);
   }

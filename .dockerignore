@@ -1,0 +1,18 @@
+# 비밀값·고객 데이터·빌드 결과물은 이미지에 넣지 않는다
+.env*
+!.env.example
+.secrets
+.import
+backups
+.next
+node_modules
+.git
+.github
+.vercel
+.claude
+docs
+deploy
+supabase/.temp
+*.docx
+*.pdf
+*.tsbuildinfo

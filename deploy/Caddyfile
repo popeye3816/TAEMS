@@ -1,0 +1,23 @@
+# TAEMS 앞단 프록시. Supabase API 경로는 게이트웨이로, 나머지는 앱으로 보낸다.
+# HTTPS는 회사 서버에 올릴 때 인증서를 정해 켠다(docs/09_내부시스템_이전.md).
+{
+	auto_https off
+	admin off
+}
+
+:{$TAEMS_PORT} {
+	request_body {
+		max_size 60MB
+	}
+
+	@supabase path /auth/v1/* /rest/v1/* /storage/v1/* /graphql/v1/*
+	handle @supabase {
+		reverse_proxy api-gw:8000
+	}
+
+	handle {
+		reverse_proxy app:3000
+	}
+
+	header -Server
+}

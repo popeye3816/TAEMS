@@ -60,3 +60,6 @@ __pycache__/
 /docs/교육자료/
 /docs/대화기록_*.docx
 /교육메모_*.txt
+
+# env 템플릿은 커밋 (위의 두 번째 .env* 뒤에 다시 풀어 줌)
+!.env.example
