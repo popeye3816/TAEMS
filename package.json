@@ -14,7 +14,7 @@
     "db:seed": "node --env-file=.env.development.local scripts/seed-local.mjs",
     "db:pull-prod": "node --env-file=.env.development.local scripts/pull-prod.mjs",
     "release": "node scripts/release.mjs",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "import:extract": "python scripts/import/extract.py",
     "import:load": "node --env-file=.env.local scripts/import/load.mjs",
     "db:types": "supabase gen types typescript --linked --schema public > src/lib/database.types.ts",
