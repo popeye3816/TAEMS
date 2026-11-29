@@ -14,7 +14,7 @@ export async function listCustomers(f: CustomerFilters) {
   let query = supabase
     .from("customers")
     .select(
-      `id, name, group_name, status, business_unit, importance, remote_access, support_level,
+      `id, name, group_name, status, ended_on, ended_reason, business_unit, importance, remote_access, support_level,
        products, inspection_cycle_note,
        sales_rep:staff!customers_sales_rep_id_fkey(name),
        assignments:engineer_assignments(role, ended_on, staff(id, name))`,
@@ -40,6 +40,20 @@ export async function listCustomers(f: CustomerFilters) {
   return f.engineer
     ? rows.filter((c) => c.primary?.id === f.engineer || c.secondary.some((s) => s.id === f.engineer))
     : rows;
+}
+
+/**
+ * 계약중·계약종료 고객사 수 (목록 화면의 탭에 보이는 숫자).
+ * 건수만 필요하므로 행은 받지 않고(head) 개수만 센다. 영업 계정은 RLS 때문에 담당 고객사만 세어진다.
+ */
+export async function countCustomersByStatus() {
+  const supabase = await createClient();
+  const count = async (status: "active" | "ended") => {
+    const { count: n } = await supabase.from("customers").select("id", { count: "exact", head: true }).eq("status", status);
+    return n ?? 0;
+  };
+  const [active, ended] = await Promise.all([count("active"), count("ended")]);
+  return { active, ended };
 }
 
 // PostgREST or() 필터 안에서 쓰는 값의 특수문자 제거

@@ -303,6 +303,8 @@ export type Database = {
           business_unit: string | null
           contact_temperament: string | null
           created_at: string
+          ended_on: string | null
+          ended_reason: string | null
           extra_requirements: string | null
           group_name: string | null
           id: string
@@ -334,6 +336,8 @@ export type Database = {
           business_unit?: string | null
           contact_temperament?: string | null
           created_at?: string
+          ended_on?: string | null
+          ended_reason?: string | null
           extra_requirements?: string | null
           group_name?: string | null
           id?: string
@@ -365,6 +369,8 @@ export type Database = {
           business_unit?: string | null
           contact_temperament?: string | null
           created_at?: string
+          ended_on?: string | null
+          ended_reason?: string | null
           extra_requirements?: string | null
           group_name?: string | null
           id?: string
@@ -1422,6 +1428,19 @@ export type Database = {
         Args: { p_customer_id: string }
         Returns: boolean
       }
+      customer_delete_blockers: {
+        Args: { p_id: string }
+        Returns: {
+          done_inspections: number
+          issues: number
+          report_files: number
+        }[]
+      }
+      end_customer_contract: {
+        Args: { p_ended_on: string; p_id: string; p_reason?: string }
+        Returns: number
+      }
+      resume_customer_contract: { Args: { p_id: string }; Returns: undefined }
       is_staff_user: { Args: never; Returns: boolean }
       kb_facets: {
         Args: never

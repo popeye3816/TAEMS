@@ -51,12 +51,7 @@ export function CustomerForm({
           <Field label="고객 그룹 (같은 회사의 여러 사이트 묶음)">
             <input name="group_name" defaultValue={c?.group_name ?? ""} className="input" />
           </Field>
-          <Field label="상태">
-            <select name="status" defaultValue={c?.status ?? "active"} className="input">
-              <option value="active">진행</option>
-              <option value="ended">계약종료</option>
-            </select>
-          </Field>
+          {/* 상태(계약중·계약종료)는 여기서 바꾸지 않는다. 상세 화면의 "계약 종료 / 계약 재개" 버튼을 쓴다(종료일·사유 기록). */}
           <Field label="영업팀">
             <input name="business_unit" defaultValue={c?.business_unit ?? ""} className="input" />
           </Field>

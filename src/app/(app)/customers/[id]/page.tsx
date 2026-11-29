@@ -28,6 +28,8 @@ import { deletePlan } from "../../schedule/actions";
 import { listCustomerIssues } from "@/lib/issues";
 import { formatDateTime } from "@/lib/format";
 import { IssueStatusBadge, SeverityBadge } from "@/components/issue-badges";
+import { endedSummary } from "@/lib/customer-contract";
+import { ContractControls } from "./contract-controls";
 
 type Props = PageProps<"/customers/[id]">;
 
@@ -72,10 +74,15 @@ async function CustomerView({ params, searchParams }: Pick<Props, "params" | "se
                 .filter(Boolean)
                 .join(" · ") || "영업·담당 미지정"}
             </p>
+            {/* 계약이 끝난 고객사는 언제·왜 끝났는지 이름 아래에 보여 준다 */}
+            {c.status === "ended" && <p className="mt-1 text-sm text-slate-700">{endedSummary(c.ended_on, c.ended_reason)}</p>}
           </div>
-          <Link href={`/customers/${c.id}/edit`} className="btn-secondary">
-            <Pencil className="size-4" aria-hidden /> 정보 수정
-          </Link>
+          <div className="flex flex-col items-end gap-2">
+            <Link href={`/customers/${c.id}/edit`} className="btn-secondary">
+              <Pencil className="size-4" aria-hidden /> 정보 수정
+            </Link>
+            <ContractControls id={c.id} name={c.name} ended={c.status === "ended"} isAdmin={isAdmin} today={todayKst()} />
+          </div>
         </div>
       </div>
 

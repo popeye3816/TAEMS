@@ -4,8 +4,9 @@ import clsx from "clsx";
 import { Plus } from "lucide-react";
 import { requireRole } from "@/lib/auth";
 import { pathRoles } from "@/lib/roles";
-import { listBusinessUnits, listCustomers, listStaff } from "@/lib/customers";
+import { countCustomersByStatus, listBusinessUnits, listCustomers, listStaff } from "@/lib/customers";
 import { PRODUCTS, STATUS_LABELS } from "@/lib/customer-fields";
+import { endedSummary } from "@/lib/customer-contract";
 import { ContentSkeleton, PageHeader } from "@/components/page-header";
 
 type Search = PageProps<"/customers">["searchParams"];
@@ -44,16 +45,54 @@ async function CustomerList({ searchParams }: { searchParams: Search }) {
     team: param(sp.team),
     status: param(sp.status),
   };
-  const [rows, engineers, teams] = await Promise.all([
+  const [rows, engineers, teams, counts] = await Promise.all([
     listCustomers(filters),
     listStaff("engineer"),
     listBusinessUnits(),
+    countCustomersByStatus(),
   ]);
-  const filtered = Object.values(filters).some(Boolean);
+  // 상태(계약중·계약종료)는 탭으로 고르므로 "검색 조건이 걸렸는가"를 따질 때는 뺀다
+  const ended = filters.status === "ended";
+  const filtered = [filters.q, filters.product, filters.engineer, filters.team].some(Boolean);
+  // 탭을 눌러도 검색 조건(이름·제품·담당·영업팀)은 유지한다
+  const tabHref = (status?: "ended") => {
+    const sp = new URLSearchParams();
+    for (const [k, v] of Object.entries({ q: filters.q, product: filters.product, engineer: filters.engineer, team: filters.team })) {
+      if (v) sp.set(k, v);
+    }
+    if (status) sp.set("status", status);
+    const s = sp.toString();
+    return s ? `/customers?${s}` : "/customers";
+  };
 
   return (
     <div className="space-y-4">
+      {/* 계약중 / 계약종료 탭. 계약이 끝난 고객사는 기본 목록에서 빠지고 여기서 따로 본다. */}
+      <div className="flex gap-1 border-b border-slate-200" role="tablist" aria-label="계약 상태">
+        {([[undefined, STATUS_LABELS.active, counts.active], ["ended", STATUS_LABELS.ended, counts.ended]] as const).map(
+          ([status, label, n]) => {
+            const selected = ended === (status === "ended");
+            return (
+              <Link
+                key={label}
+                href={tabHref(status)}
+                role="tab"
+                aria-selected={selected}
+                className={clsx(
+                  "-mb-px border-b-2 px-3 py-2 text-sm",
+                  selected ? "border-blue-700 font-semibold text-blue-900" : "border-transparent text-slate-600 hover:text-slate-900",
+                )}
+              >
+                {label} <span className="text-xs tabular-nums text-slate-500">{n}</span>
+              </Link>
+            );
+          },
+        )}
+      </div>
+
       <form className="card flex flex-wrap items-end gap-3 p-4" role="search">
+        {/* 검색해도 지금 보고 있는 탭(계약종료)이 유지되게 한다 */}
+        {ended && <input type="hidden" name="status" value="ended" />}
         <label className="min-w-48 flex-1 space-y-1 text-sm">
           <span className="text-slate-600">고객사명</span>
           <input name="q" defaultValue={filters.q} placeholder="이름으로 검색" className="input" />
@@ -66,18 +105,11 @@ async function CustomerList({ searchParams }: { searchParams: Search }) {
           options={engineers.map((e) => [e.id, e.name])}
         />
         <Select name="team" label="영업팀" value={filters.team} options={teams.map((t) => [t, t])} />
-        <Select
-          name="status"
-          label="상태"
-          value={filters.status}
-          options={[["ended", STATUS_LABELS.ended]]}
-          emptyLabel={STATUS_LABELS.active}
-        />
         <button type="submit" className="btn-primary">
           검색
         </button>
         {filtered && (
-          <Link href="/customers" className="btn-secondary">
+          <Link href={ended ? "/customers?status=ended" : "/customers"} className="btn-secondary">
             초기화
           </Link>
         )}
@@ -102,7 +134,7 @@ async function CustomerList({ searchParams }: { searchParams: Search }) {
             {rows.length === 0 && (
               <tr>
                 <td colSpan={7} className="px-4 py-10 text-center text-slate-500">
-                  {filtered ? "조건에 맞는 고객사가 없습니다." : "등록된 고객사가 없습니다."}
+                  {filtered ? "조건에 맞는 고객사가 없습니다." : ended ? "계약이 종료된 고객사가 없습니다." : "등록된 고객사가 없습니다."}
                 </td>
               </tr>
             )}
@@ -113,6 +145,7 @@ async function CustomerList({ searchParams }: { searchParams: Search }) {
                     {c.name}
                   </Link>
                   {c.business_unit && <p className="text-xs text-slate-500">{c.business_unit}</p>}
+                  {c.status === "ended" && <p className="text-xs text-slate-500">{endedSummary(c.ended_on, c.ended_reason)}</p>}
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex flex-wrap gap-1">

@@ -53,7 +53,6 @@ export async function saveCustomer(_prev: FormState, fd: FormData): Promise<Form
   const row = {
     name,
     group_name: text(fd, "group_name"),
-    status: text(fd, "status") === "ended" ? "ended" : "active",
     business_unit: text(fd, "business_unit"),
     sales_rep_id: text(fd, "sales_rep_id"),
     importance: oneOf(fd, "importance", LEVELS),
@@ -77,7 +76,9 @@ export async function saveCustomer(_prev: FormState, fd: FormData): Promise<Form
     if (err) return err;
     redirect(`/customers/${id}`);
   }
-  const { data, error } = await supabase.from("customers").insert(row).select("id").single();
+  // 새 고객사는 계약중으로 시작한다. 상태(계약중·계약종료)는 이 폼에서 바꾸지 않고
+  // 상세 화면의 "계약 종료 / 계약 재개" 버튼(contract-actions.ts)으로만 바꾼다 → 종료일·사유가 빠지지 않는다.
+  const { data, error } = await supabase.from("customers").insert({ ...row, status: "active" }).select("id").single();
   const err = fail(error, "등록");
   if (err || !data) return err ?? { error: "등록 실패" };
   redirect(`/customers/${data.id}`);

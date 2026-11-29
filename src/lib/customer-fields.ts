@@ -7,7 +7,8 @@ export const PRODUCTS = ["WAS", "Jennifer", "IHS", "Liberty", "J*Link", "Cognos"
 export const ENVIRONMENTS = ["운영", "개발", "기타"] as const;
 export const EDITIONS = ["ND", "BASE"] as const;
 
-export const STATUS_LABELS: Record<string, string> = { active: "진행", ended: "계약종료" };
+// 고객사 계약 상태. 목록 화면의 탭 이름으로 쓴다 ("계약중 47 / 계약종료 2").
+export const STATUS_LABELS: Record<string, string> = { active: "계약중", ended: "계약종료" };
 export const ASSIGNMENT_ROLE_LABELS: Record<string, string> = { primary: "정", secondary: "부" };
 
 export const SUPPORT_LEVEL_HINT: Record<string, string> = {
