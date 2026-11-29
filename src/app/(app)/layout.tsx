@@ -12,10 +12,16 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="flex min-h-full flex-1 flex-col md:flex-row">
       <aside className="flex shrink-0 flex-col border-b border-slate-200 bg-white md:w-60 md:border-r md:border-b-0">
-        <div className="px-5 py-4">
-          <p className="text-xs font-semibold text-blue-700">UniPoint</p>
-          <p className="text-base font-bold text-slate-900">기술지원 통합관리</p>
-        </div>
+        {/* 왼쪽 위 로고: 어느 화면에서든 누르면 첫 화면(대시보드)으로 간다 */}
+        <Link
+          href="/"
+          aria-label="첫 화면(대시보드)으로"
+          title="첫 화면으로"
+          className="block rounded-md px-5 py-4 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+        >
+          <span className="block text-xs font-semibold text-blue-700">UniPoint</span>
+          <span className="block text-base font-bold text-slate-900">기술지원 통합관리</span>
+        </Link>
         <Suspense fallback={<NavSkeleton />}>
           <UserNav />
         </Suspense>
