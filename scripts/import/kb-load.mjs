@@ -4,8 +4,11 @@
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 
+//   node --env-file=.env.local scripts/import/kb-load.mjs .import/worklog-kb.json   다른 파일 (작업일지 변환 결과)
 const APPLY = process.argv.includes("--apply");
-const items = JSON.parse(readFileSync(".import/kb.json", "utf8"));
+// 파일을 따로 주지 않으면 처음 가져오기 때 쓰던 kb.json 을 읽는다 (예전 사용법 그대로 동작)
+const FILE = process.argv.slice(2).find((a) => a.endsWith(".json")) ?? ".import/kb.json";
+const items = JSON.parse(readFileSync(FILE, "utf8"));
 const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, {
   auth: { persistSession: false },
 });
@@ -35,6 +38,8 @@ async function main() {
       status: i.status,
       title: i.title,
       category: i.category,
+      // 주제: 2026-11-29 분류 개편으로 생긴 칸. 예전 파일(.import/kb.json)에는 없으므로 '기타'로 넣는다.
+      topic: i.topic ?? "기타",
       product: i.product,
       environment: i.environment,
       tags: i.tags,
@@ -48,7 +53,7 @@ async function main() {
     };
   });
 
-  console.log(`${APPLY ? "[적재]" : "[미리보기]"} 전체 ${items.length}건, 이미 있음 ${items.length - fresh.length}건, 새로 넣을 것 ${rows.length}건`);
+  console.log(`${APPLY ? "[적재]" : "[미리보기]"} ${FILE} — 전체 ${items.length}건, 이미 있음 ${items.length - fresh.length}건, 새로 넣을 것 ${rows.length}건`);
   for (const r of rows) console.log(`  ${r.status === "draft" ? "초안" : "게시"}  ${r.title.slice(0, 50)}${r.customer_id ? "  (고객사 연결)" : ""}`);
   if (!APPLY) return console.log("실제로 넣으려면 --apply를 붙이세요.");
   if (rows.length) {

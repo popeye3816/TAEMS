@@ -875,6 +875,7 @@ export type Database = {
           environment: string | null
           id: string
           kind: string
+          learn_order: number | null
           number: number
           product: string | null
           search_text: string
@@ -885,6 +886,7 @@ export type Database = {
           symptom: string | null
           tags: string[]
           title: string
+          topic: string
           updated_at: string
           updated_by: string | null
           view_count: number
@@ -899,6 +901,7 @@ export type Database = {
           environment?: string | null
           id?: string
           kind?: string
+          learn_order?: number | null
           number?: never
           product?: string | null
           search_text?: string
@@ -909,6 +912,7 @@ export type Database = {
           symptom?: string | null
           tags?: string[]
           title: string
+          topic?: string
           updated_at?: string
           updated_by?: string | null
           view_count?: number
@@ -923,6 +927,7 @@ export type Database = {
           environment?: string | null
           id?: string
           kind?: string
+          learn_order?: number | null
           number?: never
           product?: string | null
           search_text?: string
@@ -933,6 +938,7 @@ export type Database = {
           symptom?: string | null
           tags?: string[]
           title?: string
+          topic?: string
           updated_at?: string
           updated_by?: string | null
           view_count?: number
@@ -1417,6 +1423,16 @@ export type Database = {
         Returns: boolean
       }
       is_staff_user: { Args: never; Returns: boolean }
+      kb_facets: {
+        Args: never
+        Returns: {
+          category: string
+          kind: string
+          n: number
+          status: string
+          topic: string
+        }[]
+      }
       kb_record_view: { Args: { p_id: string }; Returns: undefined }
       search_kb: {
         Args: { lim?: number; published_only?: boolean; q: string }

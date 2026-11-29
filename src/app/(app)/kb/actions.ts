@@ -6,7 +6,7 @@ import { requireRole } from "@/lib/auth";
 import { pathRoles } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 import { suggestKb, type KbSuggestion } from "@/lib/kb";
-import { KB_CATEGORIES, parseTags } from "@/lib/kb-fields";
+import { KB_CATEGORIES, KB_KINDS, KB_TOPICS, oneOf, parseLearnOrder, parseTags } from "@/lib/kb-fields";
 
 export type FormState = { ok?: string; error?: string } | undefined;
 
@@ -21,25 +21,29 @@ export async function saveKb(_prev: FormState, fd: FormData): Promise<FormState>
   const user = await requireStaff();
   const id = text(fd, "id");
   const title = text(fd, "title");
-  const kind = text(fd, "kind") === "guide" ? "guide" : "case";
+  // 화면에서 온 값은 목록에 있는 것만 받는다. 목록에 없으면 기본값으로 바꿔 DB의 check 조건에 걸리지 않게 한다.
+  const kind = oneOf(KB_KINDS, text(fd, "kind")) ?? "case";
   if (!title) return { error: "제목을 입력하세요." };
   const row = {
     kind,
     title,
     status: text(fd, "status") === "published" ? "published" : "draft",
-    category: (KB_CATEGORIES as readonly string[]).includes(text(fd, "category") ?? "") ? text(fd, "category")! : "기타",
+    category: oneOf(KB_CATEGORIES, text(fd, "category")) ?? "기타",
+    topic: oneOf(KB_TOPICS, text(fd, "topic")) ?? "기타",
+    // 읽는 순서는 기본기 글에만 둔다. 종류를 다른 것으로 바꾸면 순서도 지운다.
+    learn_order: kind === "basic" ? parseLearnOrder(text(fd, "learn_order")) : null,
     product: text(fd, "product"),
     environment: text(fd, "environment"),
     tags: parseTags(text(fd, "tags")),
     symptom: kind === "case" ? text(fd, "symptom") : null,
     cause: kind === "case" ? text(fd, "cause") : null,
     solution: kind === "case" ? text(fd, "solution") : null,
-    content: text(fd, "content"), // 가이드 본문, 사례는 추가 설명
+    content: text(fd, "content"), // 가이드·기본기는 본문, 사례는 추가 설명
     updated_by: user.id,
   };
   if (row.status === "published") {
     if (kind === "case" && (!row.symptom || !row.solution)) return { error: "게시하려면 증상과 해결 방법을 입력하세요." };
-    if (kind === "guide" && !row.content) return { error: "게시하려면 본문을 입력하세요." };
+    if (kind !== "case" && !row.content) return { error: "게시하려면 본문을 입력하세요." };
   }
   const supabase = await createClient();
   if (id) {

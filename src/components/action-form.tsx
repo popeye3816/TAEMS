@@ -1,17 +1,23 @@
 "use client";
 
-import { useActionState, useEffect, useRef, type ReactNode } from "react";
+import { startTransition, useActionState, useEffect, useRef, type FormEvent, type ReactNode } from "react";
 import clsx from "clsx";
 
 type State = { ok?: string; error?: string } | undefined;
 
 // 서버 액션을 실행하고 결과 메시지를 보여주는 폼. 성공하면 입력값을 비운다(resetOnSuccess).
+//
+// keepInputs: 저장이 거부됐을 때(예: "게시하려면 본문을 입력하세요") 쓰던 내용을 그대로 남긴다.
+//   React 19 는 <form action> 으로 실행한 액션이 끝나면 입력 칸을 처음 값으로 되돌린다.
+//   긴 글을 쓰는 폼(지식베이스 작성)에서는 오류 한 번에 쓴 글이 다 사라지므로, 이 옵션을 켜면
+//   제출을 직접 가로채 액션을 부른다 → React 가 되돌리지 않는다. 기본값(false)은 예전 동작 그대로다.
 export function ActionForm({
   action,
   children,
   submitLabel = "저장",
   resetOnSuccess = false,
   onSuccess,
+  keepInputs = false,
   className,
 }: {
   action: (prev: State, fd: FormData) => Promise<State>;
@@ -19,6 +25,7 @@ export function ActionForm({
   submitLabel?: string;
   resetOnSuccess?: boolean;
   onSuccess?: () => void;
+  keepInputs?: boolean;
   className?: string;
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
@@ -30,8 +37,21 @@ export function ActionForm({
     onSuccess?.();
   }, [state, resetOnSuccess, onSuccess]);
 
+  // keepInputs 일 때: 브라우저 기본 제출을 막고, 지금 입력값을 담아 액션을 직접 부른다.
+  // startTransition 안에서 불러야 "처리 중…"(pending) 표시가 동작한다.
+  function submitKeepingInputs(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    startTransition(() => formAction(fd));
+  }
+
   return (
-    <form ref={ref} action={formAction} className={clsx("space-y-4", className)}>
+    <form
+      ref={ref}
+      action={keepInputs ? undefined : formAction}
+      onSubmit={keepInputs ? submitKeepingInputs : undefined}
+      className={clsx("space-y-4", className)}
+    >
       {children}
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={pending} className="btn-primary">

@@ -61,11 +61,11 @@ def mask(text: str | None) -> tuple[str | None, list[str]]:
 def category_for(name: str) -> str:
     n = name.lower()
     if "제니퍼" in name or "jennifer" in n or "apm" in n:
-        return "APM"
+        return "JENNIFER"  # 2026-11-29 분류 개편: APM → JENNIFER
     if "selinux" in n or n.startswith("os"):
         return "OS"
     if "was" in n or "websphere" in n or "웹스피어" in name or "점검" in name:
-        return "WAS"
+        return "WebSphere"  # 2026-11-29 분류 개편: WAS → WebSphere (Liberty·IHS 글은 화면에서 분류를 고친다)
     return "기타"
 
 
@@ -85,7 +85,7 @@ def cases() -> list[dict]:
             "source_note": f"Trouble Shooting Cases #{no} ({date})",
             "kind": "guide" if is_guide else "case",
             "title": problem if len(problem) > 8 else f"{product} {problem}".strip(),
-            "category": {"WAS": "WAS", "APM": "APM", "OS": "OS"}.get(kind, "기타"),
+            "category": {"WAS": "WebSphere", "APM": "JENNIFER", "OS": "OS"}.get(kind, "기타"),
             "product": product or None,
             "environment": env or None,
             "tags": [t for t in (kind, product.split()[0] if product else "") if t],

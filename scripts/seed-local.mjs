@@ -187,10 +187,13 @@ await insert("issue_activities", [
 
 // ── 지식베이스 ──────────────────────────────────────────────────────
 await insert("kb_articles", [
-  { kind: "case", status: "published", title: "[예시] WAS 힙 메모리 부족(OutOfMemoryError)", category: "WAS", product: "WebSphere 9.0", symptom: "응답 지연 후 OutOfMemoryError 발생", cause: "세션 객체 누적", solution: "힙 덤프 분석 후 세션 타임아웃 조정, 최대 힙 증설", tags: ["OOM", "힙"], author_id: users.admin },
-  { kind: "case", status: "published", title: "[예시] Jennifer 에이전트 연결 끊김", category: "APM", product: "Jennifer 5.6", symptom: "대시보드에 인스턴스가 회색으로 표시", cause: "방화벽 7900 포트 차단", solution: "방화벽 정책 요청 후 에이전트 재기동", tags: ["Jennifer", "방화벽"], author_id: users["테스트엔지니어1"] },
-  { kind: "guide", status: "published", title: "[예시] 정기점검 전 확인 사항", category: "기타", content: "## 점검 전\n\n- 담당자에게 일정 확인\n- 원격 접속 가능 여부 확인\n\n## 점검 후\n\n- 결과서 업로드", tags: ["점검"], author_id: users.admin },
-  { kind: "case", status: "draft", title: "[예시] SSL 인증서 교체 절차", category: "보안", symptom: "인증서 만료 예정", cause: "인증서 만료 예정", solution: "새 인증서를 키 저장소에 추가하고 IHS 재시작", source_issue_id: issues[3].id, author_id: users.admin },
+  { kind: "case", status: "published", title: "[예시] WAS 힙 메모리 부족(OutOfMemoryError)", category: "WebSphere", topic: "성능·튜닝", product: "WebSphere 9.0", symptom: "응답 지연 후 OutOfMemoryError 발생", cause: "세션 객체 누적", solution: "힙 덤프 분석 후 세션 타임아웃 조정, 최대 힙 증설", tags: ["OOM", "힙"], author_id: users.admin },
+  { kind: "case", status: "published", title: "[예시] Jennifer 에이전트 연결 끊김", category: "JENNIFER", topic: "장애 해결", product: "Jennifer 5.6", symptom: "대시보드에 인스턴스가 회색으로 표시", cause: "방화벽 7900 포트 차단", solution: "방화벽 정책 요청 후 에이전트 재기동", tags: ["Jennifer", "방화벽"], author_id: users["테스트엔지니어1"] },
+  { kind: "guide", status: "published", title: "[예시] 정기점검 전 확인 사항", category: "기타", topic: "운영·점검", content: "## 점검 전\n\n- 담당자에게 일정 확인\n- 원격 접속 가능 여부 확인\n\n## 점검 후\n\n- 결과서 업로드", tags: ["점검"], author_id: users.admin },
+  // 기본기(학습 순서) 예시: 같은 제품 안에서 learn_order 순으로 읽는다
+  { kind: "basic", status: "published", title: "[예시] Liberty 구조 이해: 서버·기능·server.xml", category: "Liberty", topic: "개념", learn_order: 1, content: "## 서버란\n\nLiberty 는 필요한 기능만 켜서 쓰는 가벼운 WAS 입니다.\n\n## 기능(feature)\n\n`server.xml` 의 `<featureManager>` 에 적은 것만 올라옵니다.\n\n## 디렉터리\n\n```bash\nls wlp/usr/servers/defaultServer\n```", tags: ["Liberty", "기본기"], author_id: users.admin },
+  { kind: "basic", status: "published", title: "[예시] Liberty 로그 보는 법", category: "Liberty", topic: "운영·점검", learn_order: 2, content: "## messages.log\n\n기동·오류 메시지가 쌓입니다.\n\n## console.log\n\n표준 출력입니다.\n\n## ffdc\n\n예외가 났을 때의 상세 기록입니다.", tags: ["Liberty", "기본기", "로그"], author_id: users.admin },
+  { kind: "case", status: "draft", title: "[예시] SSL 인증서 교체 절차", category: "IHS", topic: "인증서·보안", symptom: "인증서 만료 예정", cause: "인증서 만료 예정", solution: "새 인증서를 키 저장소에 추가하고 IHS 재시작", source_issue_id: issues[3].id, author_id: users.admin },
 ]);
 
 console.log(`완료: 고객사 ${customers.length}, 시스템 ${systems.length}, 이슈 ${issues.length}, 점검 ${thisMonth.length}(${year}-${month})`);

@@ -229,7 +229,9 @@ async function saveKbDraft(issueId: string, user: CurrentUser): Promise<number |
       ...fields,
       kind: "case",
       status: "draft",
-      category: product === "Jennifer" ? "APM" : product && ["WAS", "IHS", "Liberty"].includes(product) ? "WAS" : "기타",
+      // 시스템의 제품(WAS·IHS·Liberty·Jennifer)을 지식베이스 분류로 옮긴다. 이슈에서 온 글은 장애 대응이므로 주제는 '장애 해결'.
+      category: ({ WAS: "WebSphere", IHS: "IHS", Liberty: "Liberty", Jennifer: "JENNIFER" } as Record<string, string>)[product ?? ""] ?? "기타",
+      topic: "장애 해결",
       product: [product, i.system?.version].filter(Boolean).join(" ") || null,
       customer_id: i.customer_id,
       source_issue_id: issueId,
