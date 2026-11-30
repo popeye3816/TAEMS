@@ -1138,6 +1138,119 @@ export type Database = {
         }
         Relationships: []
       }
+      release_note_items: {
+        Row: {
+          category: string
+          category_raw: string | null
+          children: Json
+          id: number
+          issue_ids: string[]
+          release_id: string
+          search_text: string
+          section_notices: string[]
+          seq: number
+          sub_text: string
+          tags: string[]
+          text: string
+          vuln_ids: string[]
+        }
+        Insert: {
+          category: string
+          category_raw?: string | null
+          children?: Json
+          id?: never
+          issue_ids?: string[]
+          release_id: string
+          search_text?: string
+          section_notices?: string[]
+          seq: number
+          sub_text?: string
+          tags?: string[]
+          text: string
+          vuln_ids?: string[]
+        }
+        Update: {
+          category?: string
+          category_raw?: string | null
+          children?: Json
+          id?: never
+          issue_ids?: string[]
+          release_id?: string
+          search_text?: string
+          section_notices?: string[]
+          seq?: number
+          sub_text?: string
+          tags?: string[]
+          text?: string
+          vuln_ids?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "release_note_items_release_id_fkey"
+            columns: ["release_id"]
+            isOneToOne: false
+            referencedRelation: "release_notes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      release_notes: {
+        Row: {
+          id: string
+          item_count: number
+          loaded_at: string
+          notices: string[]
+          product: string
+          product_label: string
+          raw: Json
+          release_date: string | null
+          source_page_title: string | null
+          source_url: string | null
+          tags: string[]
+          vendor: string
+          version: string
+          version_line: string
+          version_sort: number[]
+          vuln_ids: string[]
+        }
+        Insert: {
+          id?: string
+          item_count?: number
+          loaded_at?: string
+          notices?: string[]
+          product: string
+          product_label: string
+          raw: Json
+          release_date?: string | null
+          source_page_title?: string | null
+          source_url?: string | null
+          tags?: string[]
+          vendor: string
+          version: string
+          version_line: string
+          version_sort: number[]
+          vuln_ids?: string[]
+        }
+        Update: {
+          id?: string
+          item_count?: number
+          loaded_at?: string
+          notices?: string[]
+          product?: string
+          product_label?: string
+          raw?: Json
+          release_date?: string | null
+          source_page_title?: string | null
+          source_url?: string | null
+          tags?: string[]
+          vendor?: string
+          version?: string
+          version_line?: string
+          version_sort?: number[]
+          vuln_ids?: string[]
+        }
+        Relationships: []
+      }
       report_templates: {
         Row: {
           created_at: string
@@ -1453,6 +1566,15 @@ export type Database = {
         }[]
       }
       kb_record_view: { Args: { p_id: string }; Returns: undefined }
+      load_release_notes: {
+        Args: { p_releases: Json; p_vendor: string }
+        Returns: {
+          inserted: number
+          items: number
+          updated: number
+        }[]
+      }
+      release_note_flatten: { Args: { p_children: Json }; Returns: string }
       search_kb: {
         Args: { lim?: number; published_only?: boolean; q: string }
         Returns: {

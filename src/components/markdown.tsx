@@ -30,11 +30,16 @@ export function Markdown({ children }: { children: string }) {
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
-          a: ({ href, children }) => (
-            <a href={href} target="_blank" rel="noreferrer noopener">
-              {children}
-            </a>
-          ),
+          // 시스템 안의 주소(/kb/releases 등)는 같은 탭에서, 바깥 사이트는 새 탭에서 연다.
+          // "//" 로 시작하면 바깥 사이트를 뜻하므로 내부 주소로 보지 않는다.
+          a: ({ href, children }) =>
+            href?.startsWith("/") && !href.startsWith("//") ? (
+              <a href={href}>{children}</a>
+            ) : (
+              <a href={href} target="_blank" rel="noreferrer noopener">
+                {children}
+              </a>
+            ),
           h2: heading("h2"),
           h3: heading("h3"),
           pre: ({ children }) => (

@@ -11,7 +11,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import clsx from "clsx";
-import { Eye, GraduationCap, Plus, ThumbsUp, X } from "lucide-react";
+import { Eye, GraduationCap, ListChecks, Plus, ThumbsUp, X } from "lucide-react";
 import { requireRole } from "@/lib/auth";
 import { pathRoles } from "@/lib/roles";
 import { getKbFacets, searchKb, sumFacets, type KbFacet, type KbRow } from "@/lib/kb";
@@ -28,6 +28,7 @@ import {
   type KbQuery,
 } from "@/lib/kb-fields";
 import { formatDateTime } from "@/lib/format";
+import { countItemsMatching } from "@/lib/release-notes-db";
 import { ContentSkeleton, PageHeader } from "@/components/page-header";
 
 type Props = PageProps<"/kb">;
@@ -39,9 +40,15 @@ export default function KbPage({ searchParams }: Props) {
         title="지식베이스"
         description="왼쪽에서 제품과 주제를 골라 훑어보거나, 증상·오류 메시지로 검색합니다."
         actions={
-          <Link href="/kb/new" className="btn-primary">
-            <Plus className="size-4" aria-hidden /> 문서 작성
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            {/* 제품 릴리즈 노트(JENNIFER5 Hotfix): 버전 구간 비교·취약점 번호 검색 */}
+            <Link href="/kb/releases" className="btn-secondary">
+              <ListChecks className="size-4" aria-hidden /> 릴리즈 노트
+            </Link>
+            <Link href="/kb/new" className="btn-primary">
+              <Plus className="size-4" aria-hidden /> 문서 작성
+            </Link>
+          </div>
         }
       />
       <Suspense fallback={<ContentSkeleton />}>
@@ -66,7 +73,12 @@ async function KbBrowser({ searchParams }: Pick<Props, "searchParams">) {
     status: oneOf(["draft", "published"] as const, p(sp.status)),
   };
   const page = Math.max(1, Number.parseInt(p(sp.page) ?? "1", 10) || 1);
-  const [{ rows, total }, facets] = await Promise.all([searchKb(query, page), getKbFacets()]);
+  // 검색어가 있으면 릴리즈 노트에서도 몇 건이 걸리는지 함께 센다 (예: KVE 번호를 검색했을 때 조치 버전으로 바로 가게)
+  const [{ rows, total }, facets, releaseHits] = await Promise.all([
+    searchKb(query, page),
+    getKbFacets(),
+    query.q ? countItemsMatching(query.q) : Promise.resolve(0),
+  ]);
 
   const drafts = sumFacets(facets, { status: "draft" });
   const pages = Math.max(1, Math.ceil(total / KB_PAGE_SIZE));
@@ -104,6 +116,16 @@ async function KbBrowser({ searchParams }: Pick<Props, "searchParams">) {
         )}
 
         <ActiveFilters query={query} total={total} />
+
+        {releaseHits > 0 && (
+          <Link
+            href={`/kb/releases?q=${encodeURIComponent(query.q ?? "")}`}
+            className="card flex items-center gap-2 border-blue-200 bg-blue-50/50 p-3 text-sm text-blue-900 hover:bg-blue-50"
+          >
+            <ListChecks className="size-4" aria-hidden />
+            JENNIFER5 릴리즈 노트에서도 <strong>{releaseHits}건</strong>이 검색됩니다. 조치된 버전 보기 →
+          </Link>
+        )}
 
         {rows.length === 0 ? (
           <EmptyState query={query} />
