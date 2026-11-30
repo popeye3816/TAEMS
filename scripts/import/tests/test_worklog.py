@@ -312,6 +312,13 @@ class ConvertTest(unittest.TestCase):
         self.assertEqual(self.items[1]["customer_name"], "한화손해보험")
         self.assertIsNone(self.items[0]["customer_name"])
 
+    def test_국회기록원은_국회도서관에_연결하고_제안_단계_업체는_연결하지_않는다(self):
+        # 2026-11-30 사용자 확인: 국회기록원은 국회도서관 계약에 포함, K2코리아는 영업 제안 단계(고객사 아님)
+        entry = lambda project: worklog.Entry("2026-01-01", project, "제목", "f.md", "q", "c", "", [])
+        self.assertEqual(worklog.to_item(entry("국회기록원"))["customer_name"], "국회도서관")
+        self.assertIsNone(worklog.to_item(entry("K2코리아"))["customer_name"])
+        self.assertEqual(worklog.to_item(entry("K2코리아"))["category"], "JENNIFER")  # 분류는 그대로
+
     def test_미해결_사례는_태그로_표시한다(self):
         self.assertIn("미해결", self.items[1]["tags"])
         self.assertNotIn("미해결", self.items[0]["tags"])
