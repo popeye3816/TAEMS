@@ -22,12 +22,12 @@ import {
   KB_KIND_SHORT,
   KB_PAGE_SIZE,
   KB_TOPICS,
+  kbDates,
   kbHref,
   oneOf,
   type KbKind,
   type KbQuery,
 } from "@/lib/kb-fields";
-import { formatDateTime } from "@/lib/format";
 import { countItemsMatching } from "@/lib/release-notes-db";
 import { ContentSkeleton, PageHeader } from "@/components/page-header";
 
@@ -323,6 +323,7 @@ function EmptyState({ query }: { query: KbQuery }) {
 function ArticleCard({ a, showCategory }: { a: KbRow; showCategory: boolean }) {
   // 미리보기: 사례는 증상(없으면 원인), 그 밖은 본문 앞부분에서 마크다운 기호를 뺀 것
   const preview = a.kind === "case" ? a.symptom || a.cause : a.content?.replace(/[#>*`|_-]+/g, " ");
+  const d = kbDates(a);
   return (
     <Link href={`/kb/${a.id}`} className="card block p-3.5 hover:border-blue-300">
       <div className="flex flex-wrap items-center gap-1.5 text-xs">
@@ -331,6 +332,11 @@ function ArticleCard({ a, showCategory }: { a: KbRow; showCategory: boolean }) {
         <span className="text-slate-500">{KB_KIND_SHORT[a.kind as KbKind]}</span>
         {a.status === "draft" && <span className="rounded bg-amber-50 px-1.5 py-0.5 text-amber-800">초안</span>}
         <span className="text-slate-400">#{a.number}</span>
+        {/* 날짜: 언제 올렸는지(등록)와, 작업일지 글이면 실제 작업한 날(작업)을 오른쪽 위에 둔다 */}
+        <span className="ml-auto text-slate-500" title={d.updated ? `마지막 수정 ${d.updated}` : undefined}>
+          {d.worked && <>작업 {d.worked} · </>}등록 {d.registered}
+          {d.updated && <> · 수정 {d.updated}</>}
+        </span>
       </div>
       <p className="mt-1 font-medium text-blue-900">{a.title}</p>
       {preview && <p className="mt-0.5 line-clamp-2 text-sm text-slate-600">{preview}</p>}
@@ -342,7 +348,6 @@ function ArticleCard({ a, showCategory }: { a: KbRow; showCategory: boolean }) {
         {a.helpful_count > 0 && (
           <span className="inline-flex items-center gap-0.5 text-emerald-700"><ThumbsUp className="size-3" aria-hidden />{a.helpful_count}</span>
         )}
-        <span>{formatDateTime(a.updated_at).slice(0, 10)}</span>
       </div>
     </Link>
   );

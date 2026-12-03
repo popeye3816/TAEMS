@@ -14,6 +14,9 @@ import {
   KB_KIND_LABEL,
   KB_TOPICS,
   extractToc,
+  kbDates,
+  kstDate,
+  workDateOf,
   headingId,
   kbHref,
   oneOf,
@@ -170,4 +173,37 @@ test("splitInlineCode: 가린 값 표시(<IP>)와 짝 없는 백틱은 그대로
   // 나눈 조각을 다시 이으면 원래 글이 된다 (글자를 잃지 않는다)
   const src = "a `b` c `d` e";
   assert.equal(splitInlineCode(src).map((p) => (p.code ? `\`${p.text}\`` : p.text)).join(""), src);
+});
+
+// ── 날짜 표시 (2026-12-03 추가: 목록·글 화면에 작업일·등록일) ──────────────
+
+test("kstDate: UTC 시각을 한국 날짜로 바꾼다 (오전 9시 전 글이 하루 앞당겨지지 않음)", () => {
+  assert.equal(kstDate("2026-11-29T15:30:00Z"), "2026-11-30"); // 한국 11-30 00:30
+  assert.equal(kstDate("2026-11-29T14:59:59Z"), "2026-11-29"); // 한국 11-29 23:59
+  assert.equal(kstDate("2026-12-31T16:00:00+00:00"), "2027-01-01"); // 해가 바뀌는 경계
+  assert.equal(kstDate(null), "");
+  assert.equal(kstDate(""), "");
+});
+
+test("workDateOf: 작업일지 출처에서만 날짜를 꺼낸다", () => {
+  assert.equal(workDateOf("작업일지 2026-11-05 뷰서버 기동 실패 분석"), "2026-11-05");
+  assert.equal(workDateOf("작업일지 2026-11-05"), "2026-11-05");
+  assert.equal(workDateOf("기존 엑셀 2026-11-05 시트"), null); // 다른 출처
+  assert.equal(workDateOf("작업일지 2026-11-0 제목"), null); // 날짜 모양이 아님
+  assert.equal(workDateOf("작업일지 2026-11-051 제목"), null);
+  assert.equal(workDateOf(null), null);
+  assert.equal(workDateOf(undefined), null);
+});
+
+test("kbDates: 수정일은 등록일과 다른 날일 때만, 작업일은 작업일지 글일 때만", () => {
+  assert.deepEqual(
+    kbDates({ created_at: "2026-11-29T06:15:00Z", updated_at: "2026-11-29T08:00:00Z", source_note: "작업일지 2026-11-05 가" }),
+    { registered: "2026-11-29", updated: null, worked: "2026-11-05" },
+  );
+  assert.deepEqual(
+    kbDates({ created_at: "2026-11-29T06:15:00Z", updated_at: "2026-12-03T01:00:00Z", source_note: null }),
+    { registered: "2026-11-29", updated: "2026-12-03", worked: null },
+  );
+  // UTC 로는 같은 날이지만 한국 날짜로는 다른 날 → 수정일을 보인다
+  assert.equal(kbDates({ created_at: "2026-11-29T10:00:00Z", updated_at: "2026-11-29T16:00:00Z" }).updated, "2026-11-30");
 });

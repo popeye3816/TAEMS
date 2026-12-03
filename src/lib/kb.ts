@@ -5,7 +5,7 @@ import { KB_PAGE_SIZE } from "@/lib/kb-fields";
 // 지식베이스 조회 (서버 전용). 모든 조회는 로그인한 사용자의 권한(RLS)으로 실행된다.
 
 const LIST_SELECT = `id, number, kind, status, title, category, topic, product, tags, symptom, cause, content,
-  learn_order, view_count, updated_at, customer:customers(name), helpful:kb_helpful(count)`;
+  learn_order, view_count, created_at, updated_at, source_note, customer:customers(name), helpful:kb_helpful(count)`;
 
 export type KbFilters = {
   q?: string; // 검색어

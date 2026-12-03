@@ -13,7 +13,7 @@ import { ArrowLeft, ArrowRight, ChevronRight, Eye, GraduationCap, Pencil, Thumbs
 import { requireRole } from "@/lib/auth";
 import { pathRoles } from "@/lib/roles";
 import { getKb, getLearnNeighbors, suggestKb } from "@/lib/kb";
-import { KB_KIND_LABEL, extractToc, kbHref, splitInlineCode, type KbKind, type TocItem } from "@/lib/kb-fields";
+import { KB_KIND_LABEL, extractToc, kbDates, kbHref, splitInlineCode, type KbKind, type TocItem } from "@/lib/kb-fields";
 import { formatDateTime } from "@/lib/format";
 import { ContentSkeleton } from "@/components/page-header";
 import { ConfirmSubmit } from "@/components/action-form";
@@ -48,6 +48,7 @@ async function Article({ params }: Pick<Props, "params">) {
   const toc = extractToc(a.content);
   const showToc = toc.length >= 3;
   const hasAside = showToc || related.length > 0 || Boolean(learn?.position);
+  const d = kbDates(a);
 
   return (
     <div className={clsx("mx-auto grid gap-6", hasAside ? "max-w-6xl lg:grid-cols-[minmax(0,1fr)_16rem]" : "max-w-4xl")}>
@@ -68,6 +69,12 @@ async function Article({ params }: Pick<Props, "params">) {
             {draft && <span className="rounded bg-amber-50 px-1.5 py-0.5 text-amber-800">초안</span>}
           </div>
           <h1 className="mt-1 text-2xl font-bold leading-snug text-slate-900">{a.title}</h1>
+          {/* 날짜를 제목 바로 아래에 둔다 (예전에는 글 맨 아래에만 있어 잘 보이지 않았다) */}
+          <p className="mt-1 flex flex-wrap gap-x-3 text-sm text-slate-500">
+            {d.worked && <span>작업일 {d.worked}</span>}
+            <span>등록 {d.registered}{a.author && ` (${a.author.name})`}</span>
+            {d.updated && <span>수정 {formatDateTime(a.updated_at)}{a.editor && ` (${a.editor.name})`}</span>}
+          </p>
           <p className="mt-1 flex flex-wrap gap-x-3 text-sm text-slate-500">
             {a.product && <span>{a.product}</span>}
             {a.environment && <span>{a.environment}</span>}

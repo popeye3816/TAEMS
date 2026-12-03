@@ -494,3 +494,68 @@ class CommandLineTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+# ═══ 단위·사용자 시험: --since (매일 자동 등록, 2026-12-03 추가) ═════════════
+
+
+class SinceTest(unittest.TestCase):
+    """convert(since=…) 와 명령줄 --since — 시작 날짜 이전 항목은 넣지 않는다."""
+
+    def setUp(self):
+        self.entries = worklog.parse_worklog(SAMPLE, "2026-01.md")
+
+    def test_시작일_당일은_넣고_전날은_뺀다(self):
+        items, skipped = worklog.convert(self.entries, set(), set(), since="2026-01-06")
+        self.assertEqual([i["title"] for i in items], ["에이전트 설치 문의"])
+        self.assertIn(("뷰서버 기동 실패 분석", "2026-01-06 이전 항목"), [(e.title, r) for e, r in skipped])
+
+    def test_시작일이_없으면_예전과_같다(self):
+        a, _ = worklog.convert(self.entries, set(), set())
+        b, _ = worklog.convert(self.entries, set(), set(), since=None)
+        self.assertEqual(a, b)
+
+    def test_시작일이_모든_항목보다_뒤면_0건(self):
+        items, skipped = worklog.convert(self.entries, set(), set(), since="2026-02-01")
+        self.assertEqual(items, [])
+        self.assertEqual(len(skipped), len(self.entries))
+
+    def test_시작일보다_앞선_항목은_선택_파일의_넣기로도_되살리지_않는다(self):
+        # 자동 등록은 옛 글을 절대 다시 보지 않아야 한다 (사람이 지운 초안이 되살아나는 것을 막음)
+        items, _ = worklog.convert(self.entries, {"2026-01-05 | 뷰서버 기동 실패 분석"}, set(), since="2026-01-06")
+        self.assertNotIn("뷰서버 기동 실패 분석", [i["title"] for i in items])
+
+    def test_날짜_검사(self):
+        self.assertEqual(worklog.parse_since("2026-11-29"), "2026-11-29")
+        for bad in ("2026-13-01", "2026-02-30", "20261129", "2026-1-5", "어제", ""):
+            with self.subTest(bad=bad), self.assertRaises(Exception):
+                worklog.parse_since(bad)
+
+
+class SinceCommandLineTest(unittest.TestCase):
+    """사람이(또는 예약 작업이) --since 를 붙여 실행하는 흐름."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.logs = self.root / "작업일지"
+        self.logs.mkdir()
+        (self.logs / "2026-01.md").write_text(SAMPLE, encoding="utf-8")
+        self.out = self.root / "out"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_시작일_이후만_적재_파일에_들어간다(self):
+        r = run_cli("--worklog", str(self.logs), "--out", str(self.out), "--since", "2026-01-06")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("지식베이스 초안으로 변환: 1건", r.stdout)
+        data = json.loads((self.out / "worklog-kb.json").read_text(encoding="utf-8"))
+        self.assertEqual([i["source_note"] for i in data], ["작업일지 2026-01-06 에이전트 설치 문의"])
+
+    def test_날짜를_잘못_치면_예시와_함께_멈추고_파일을_만들지_않는다(self):
+        r = run_cli("--worklog", str(self.logs), "--out", str(self.out), "--since", "2026-13-01")
+        self.assertEqual(r.returncode, 2)  # argparse 의 입력 오류 코드
+        self.assertIn("날짜 형식이 틀렸습니다", r.stderr)
+        self.assertIn("예: 2026-11-29", r.stderr)
+        self.assertFalse(self.out.exists())

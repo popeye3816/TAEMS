@@ -3,6 +3,8 @@ Claude 작업일지(월별 Markdown)를 지식베이스 초안으로 바꾼다. 
 
   python scripts/import/worklog.py              변환해서 .import/ 에 결과 2개를 만든다
   python scripts/import/worklog.py --help       사용법
+  python scripts/import/worklog.py --since 2026-11-29 --out .import/auto
+                                                작업일이 그날 이후인 항목만 (매일 자동 등록이 쓰는 방식)
 
 무엇을 하는가
   1. 작업일지 폴더의 YYYY-MM.md 를 읽어 항목(## 날짜 | 프로젝트 | 제목)을 하나씩 꺼낸다.
@@ -374,10 +376,12 @@ def _merge(*lists: list[str]) -> list[str]:
     return out
 
 
-def convert(entries: list[Entry], include: set[str], exclude: set[str], author: str | None = DEFAULT_AUTHOR):
+def convert(entries: list[Entry], include: set[str], exclude: set[str], author: str | None = DEFAULT_AUTHOR,
+            since: str | None = None):
     """
     항목 전체를 "넣을 글"과 "뺀 항목"으로 나눈다.
 
+    인자: since — 'YYYY-MM-DD'. 주면 작업일이 그날보다 앞선 항목은 뺀다 (None 이면 전부 본다).
     돌려주는 값: (글 목록, [(항목, 뺀 이유), …])
     같은 날짜·제목이 두 번 나오면 뒤의 것을 뺀다 (source_note 가 같아 어차피 한 번만 적재되므로 미리 알린다).
     """
@@ -385,6 +389,10 @@ def convert(entries: list[Entry], include: set[str], exclude: set[str], author: 
     skipped: list[tuple[Entry, str]] = []
     seen: set[str] = set()
     for e in entries:
+        # 날짜가 'YYYY-MM-DD' 로 같은 모양이라 글자 비교가 곧 날짜 비교다
+        if since and e.date < since:
+            skipped.append((e, f"{since} 이전 항목"))
+            continue
         reason = exclusion_reason(e, include, exclude)
         if reason is None and e.key in seen:
             reason = "같은 날짜·제목이 앞에 있음"
@@ -530,7 +538,25 @@ def build_parser() -> argparse.ArgumentParser:
                    help="넣고 뺄 항목을 적은 파일 (기본값: <결과 폴더>/worklog-선택.txt, 없어도 됩니다)")
     p.add_argument("--author", default=DEFAULT_AUTHOR, metavar="이름",
                    help=f"글 작성자로 연결할 사용자 이름 (기본값: {DEFAULT_AUTHOR})")
+    p.add_argument("--since", type=parse_since, default=None, metavar="YYYY-MM-DD",
+                   help="작업일이 이 날짜 이후(그날 포함)인 항목만 바꿉니다. 매일 자동 등록이 이미 넣은 옛 글을 다시 보지 않게 쓰입니다.")
     return p
+
+
+def parse_since(value: str) -> str:
+    """
+    --since 값을 검사한다. 올바른 달력 날짜(YYYY-MM-DD)면 그대로 돌려주고, 아니면 argparse 오류로 알린다.
+    (2026-13-01 처럼 모양만 맞는 값도 거른다: 글자 비교로 거르기 때문에 틀린 날짜는 엉뚱한 결과를 낸다)
+    """
+    import datetime
+
+    try:
+        datetime.date.fromisoformat(value)
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+            raise ValueError
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"날짜 형식이 틀렸습니다: {value} (예: 2026-11-29)") from None
+    return value
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -555,7 +581,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     include, exclude, bad = read_selection(select_path)
-    items, skipped = convert(entries, include, exclude, args.author or None)
+    items, skipped = convert(entries, include, exclude, args.author or None, args.since)
     known = {e.key for e in entries}
     unknown = sorted((include | exclude) - known)
     json_path, review_path = write_outputs(args.out, items, review_markdown(items, skipped, unknown, bad))

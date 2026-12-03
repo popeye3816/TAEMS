@@ -172,3 +172,36 @@ export function splitInlineCode(text: string): TextPart[] {
   if (last < text.length) out.push({ code: false, text: text.slice(last) });
   return out;
 }
+
+// ── 날짜 표시 ───────────────────────────────────────────────────────────
+
+/** ISO 시각을 한국 날짜(YYYY-MM-DD)로. 서버가 UTC 라서 slice(0,10) 을 쓰면 오전 9시 전 글이 하루 앞당겨진다. */
+export function kstDate(iso: string | null | undefined): string {
+  if (!iso) return "";
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date(iso));
+}
+
+/**
+ * 출처에서 작업한 날을 꺼낸다. 작업일지에서 가져온 글의 출처는 "작업일지 2026-11-05 제목" 모양이다.
+ * 돌려주는 값: "2026-11-05" 또는 null (작업일지 글이 아니거나 날짜가 없을 때)
+ */
+export function workDateOf(sourceNote: string | null | undefined): string | null {
+  const m = /^작업일지 (\d{4}-\d{2}-\d{2})(?:\s|$)/.exec(sourceNote ?? "");
+  return m ? m[1] : null;
+}
+
+export type KbDates = {
+  registered: string; // 지식베이스에 등록한 날 (created_at)
+  updated: string | null; // 마지막으로 고친 날 — 등록한 날과 같으면 null (같은 날짜를 두 번 보이지 않게)
+  worked: string | null; // 실제 작업한 날 (작업일지 글만)
+};
+
+/**
+ * 글 하나의 날짜 세 가지를 화면에 보일 모양으로 정리한다.
+ * 인자: a — created_at, updated_at, source_note 를 가진 글
+ */
+export function kbDates(a: { created_at: string; updated_at: string; source_note?: string | null }): KbDates {
+  const registered = kstDate(a.created_at);
+  const updated = kstDate(a.updated_at);
+  return { registered, updated: updated && updated !== registered ? updated : null, worked: workDateOf(a.source_note) };
+}
