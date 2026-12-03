@@ -25,11 +25,12 @@
 [CmdletBinding()]
 param(
   [Parameter(Position = 0)][ValidateSet('install', 'uninstall', 'status', 'run')][string]$Action = 'status',
-  [ValidatePattern('^([01]\d|2[0-3]):[0-5]\d$')][string]$At = '22:40'
+  [ValidatePattern('^([01]\d|2[0-3]):[0-5]\d$')][string]$At = '22:40',
+  # 시험용으로만 바꾼다 (scripts\tests\worklog-auto.test.ps1 이 다른 이름으로 등록·삭제를 시험)
+  [string]$TaskName = 'TaemsKbWorklogDaily'
 )
 
 $ErrorActionPreference = 'Stop'
-$TaskName = 'TaemsKbWorklogDaily'
 $script = Join-Path $PSScriptRoot 'worklog-auto.ps1'
 
 function Show-Status {
@@ -56,7 +57,9 @@ switch ($Action) {
   'install' {
     if (-not (Test-Path -LiteralPath $script)) { throw "실행할 스크립트가 없습니다: $script" }
     # -WindowStyle Hidden: 실행할 때 검은 창이 오래 떠 있지 않게 한다 (잠깐 깜빡일 수는 있다)
-    $action = New-ScheduledTaskAction -Execute 'powershell.exe' `
+    # 주의: 변수 이름을 $action 으로 쓰면 안 된다. PowerShell 변수는 대소문자를 가리지 않아
+    # 매개변수 $Action('install')을 덮어써 검사 오류가 난다 (2026-12-03 실제로 실패).
+    $taskAction = New-ScheduledTaskAction -Execute 'powershell.exe' `
       -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$script`"" `
       -WorkingDirectory (Split-Path $script)
     $trigger = New-ScheduledTaskTrigger -Daily -At $At
@@ -64,7 +67,7 @@ switch ($Action) {
       -ExecutionTimeLimit (New-TimeSpan -Minutes 30) -MultipleInstances IgnoreNew
     # Interactive: 로그인한 동안만 실행 → 비밀번호를 작업에 저장하지 않아도 된다
     $principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Limited
-    Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Settings $settings -Principal $principal `
+    Register-ScheduledTask -TaskName $TaskName -Action $taskAction -Trigger $trigger -Settings $settings -Principal $principal `
       -Description '작업일지(C:\work\doc\claude_code\작업일지)의 새 항목을 TAEMS 지식베이스에 초안으로 등록. 기록: 저장소\.import\auto\logs' `
       -Force | Out-Null
     Write-Output "등록했습니다. 매일 $At 에 실행합니다."

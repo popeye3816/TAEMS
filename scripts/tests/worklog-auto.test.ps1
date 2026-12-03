@@ -168,7 +168,26 @@ try {
   [void]$m.WaitOne(0)
   try { $r = RunAuto $base } finally { $m.ReleaseMutex(); $m.Dispose() }
   Check '이미 실행 중이면 건너뛰고 종료 코드 0' ($r.Code -eq 0 -and $r.Text -match '건너뜁니다') $r.Text
+
+  Write-Output '[9] 작업 스케줄러 등록·상태·삭제 (시험용 이름 TaemsKbWorklogDaily-Test, 실행은 하지 않음)'
+  $reg = Join-Path $repo 'scripts\import\worklog-auto-register.ps1'
+  $tn = 'TaemsKbWorklogDaily-Test'
+  $o = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $reg install -At '03:17' -TaskName $tn 2>&1 | ForEach-Object { "$_" }) -join "`n"
+  $t = Get-ScheduledTask -TaskName $tn -ErrorAction SilentlyContinue
+  Check '등록되고 매일 03:17 로 잡힌다' ($null -ne $t -and ([datetime]$t.Triggers[0].StartBoundary).ToString('HH:mm') -eq '03:17') $o
+  Check '로그인 중에만 실행(비밀번호 저장 안 함)·꺼져 있었으면 나중에 실행' ($t.Principal.LogonType -eq 'Interactive' -and $t.Settings.StartWhenAvailable) ''
+  Check '실행 내용이 worklog-auto.ps1 을 가리킨다' ($t.Actions[0].Arguments -match 'worklog-auto\.ps1') $t.Actions[0].Arguments
+  $o = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $reg status -TaskName $tn 2>&1 | ForEach-Object { "$_" }) -join "`n"
+  Check '상태를 한국어로 보여 준다' ($o -match '아직 한 번도 실행하지 않음' -and $o -match '매일 03:17') $o
+  # 이 호출은 일부러 실패시킨다. 자식의 오류 출력에 시험 스크립트가 멈추지 않게 이 줄만 'Continue'
+  $ErrorActionPreference = 'Continue'
+  $o = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $reg install -At '25:00' -TaskName $tn 2>&1 | ForEach-Object { "$_" }) -join "`n"
+  $ErrorActionPreference = 'Stop'
+  Check '시각을 잘못 주면 바꾸지 않는다' ($LASTEXITCODE -ne 0 -and ([datetime](Get-ScheduledTask -TaskName $tn).Triggers[0].StartBoundary).ToString('HH:mm') -eq '03:17') $o
+  $o = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $reg uninstall -TaskName $tn 2>&1 | ForEach-Object { "$_" }) -join "`n"
+  Check '삭제된다' ($null -eq (Get-ScheduledTask -TaskName $tn -ErrorAction SilentlyContinue) -and $o -match '삭제했습니다') $o
 } finally {
+  Unregister-ScheduledTask -TaskName 'TaemsKbWorklogDaily-Test' -Confirm:$false -ErrorAction SilentlyContinue
   Db 'cleanup' | Out-Null
   Remove-Item -Recurse -Force $tmp, $outAbs -ErrorAction SilentlyContinue
 }
