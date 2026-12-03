@@ -85,9 +85,9 @@ async function KbBrowser({ searchParams }: Pick<Props, "searchParams">) {
   const learning = query.kind === "basic" && !query.q; // 학습 순서 화면인가
 
   return (
-    {/* 좁은 화면에서도 칸 너비를 화면 폭으로 묶는다(minmax(0,1fr)). 그러지 않으면 가로 스크롤용 분류 목록의
-        전체 길이만큼 칸이 늘어나 페이지 전체가 옆으로 밀린다 (2026-12-03 휴대폰 폭에서 발견) */}
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[14rem_minmax(0,1fr)]">
+      {/* grid-cols-[minmax(0,1fr)]: 좁은 화면에서도 칸 너비를 화면 폭으로 묶는다. 그러지 않으면 가로 스크롤용 분류 목록의
+          전체 길이만큼 칸이 늘어나 페이지 전체가 옆으로 밀린다 (2026-12-03 휴대폰 폭에서 발견) */}
       <CategoryNav facets={facets} query={query} />
 
       <div className="min-w-0 space-y-4">
