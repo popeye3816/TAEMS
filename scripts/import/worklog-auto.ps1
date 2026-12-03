@@ -39,7 +39,7 @@
 #>
 [CmdletBinding()]
 param(
-  [string]$RepoDir = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path,
+  [string]$RepoDir = '',
   [string]$EnvFile = '.env.local',
   [string]$Since = '2026-11-29',
   [string]$WorklogDir = 'C:\work\doc\claude_code\작업일지',
@@ -48,6 +48,10 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+
+# 저장소 폴더: 주지 않으면 이 스크립트 위치(scripts\import)의 두 단계 위.
+# param 기본값에서 계산하지 않는 이유: PowerShell 5.1 은 param 기본값을 계산할 때 $PSScriptRoot 가 비어 있다 (2026-12-03 실제로 실패).
+if (-not $RepoDir) { $RepoDir = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path }
 
 # 작업 스케줄러에서 돌 때 콘솔 문자 집합이 cp949 라서, UTF-8 로 출력하는 python·node 의 한글이 깨진다 → UTF-8 로 맞춘다
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch { }

@@ -158,7 +158,12 @@ try {
   Check '날짜 형식이 틀리면 종료 코드 1 과 예시' ($r.Code -eq 1 -and $r.Text -match '예: 2026-11-29') $r.Text
   Check '실패해도 DB 는 그대로' ((Db 'list').Count -eq 2)
 
-  Write-Output '[7] 겹쳐 실행 막기'
+  Write-Output '[7] 저장소 위치(-RepoDir)를 생략해도 스크립트 위치로 찾는다 (예약 작업이 실제로 부르는 방식)'
+  $out = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $script -OutDir $outRel -DryRun @base 2>&1 | ForEach-Object { "$_" }
+  $txt = $out -join "`n"
+  Check '종료 코드 0 이고 미리보기가 돈다' ($LASTEXITCODE -eq 0 -and $txt -match '\[미리보기\]') $txt
+
+  Write-Output '[8] 겹쳐 실행 막기'
   $m = New-Object System.Threading.Mutex($false, 'Local\TaemsKbWorklogDaily')
   [void]$m.WaitOne(0)
   try { $r = RunAuto $base } finally { $m.ReleaseMutex(); $m.Dispose() }
