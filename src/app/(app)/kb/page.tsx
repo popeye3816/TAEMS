@@ -28,6 +28,7 @@ import {
   type KbKind,
   type KbQuery,
 } from "@/lib/kb-fields";
+import { plainPreview } from "@/lib/kb-markdown";
 import { countItemsMatching } from "@/lib/release-notes-db";
 import { ContentSkeleton, PageHeader } from "@/components/page-header";
 
@@ -323,8 +324,9 @@ function EmptyState({ query }: { query: KbQuery }) {
  * 인자: a — 글, showCategory — 분류 이름표를 보일지 (왼쪽에서 제품을 이미 골랐으면 모든 글이 같은 제품이라 숨긴다)
  */
 function ArticleCard({ a, showCategory }: { a: KbRow; showCategory: boolean }) {
-  // 미리보기: 사례는 증상(없으면 원인), 그 밖은 본문 앞부분에서 마크다운 기호를 뺀 것
-  const preview = a.kind === "case" ? a.symptom || a.cause : a.content?.replace(/[#>*`|_-]+/g, " ");
+  // 미리보기: 사례는 증상(없으면 원인), 그 밖은 본문 앞부분. 둘 다 마크다운 기호(- ** # `)를 떼고 한 줄로
+  // (2026-12-04: 사례 칸도 글머리표로 나뉘게 되어 함께 뗀다)
+  const preview = plainPreview(a.kind === "case" ? a.symptom || a.cause : a.content);
   const d = kbDates(a);
   return (
     <Link href={`/kb/${a.id}`} className="card block p-3.5 hover:border-blue-300">

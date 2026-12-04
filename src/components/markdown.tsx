@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { headingId, uniqueId } from "@/lib/kb-fields";
+import { escapeMaskTags } from "@/lib/kb-markdown";
 import { CopyButton } from "./copy-button";
 
 /** 화면 요소(굵은 글씨·코드 등이 섞인 것)에서 글자만 모은다. 제목의 이름(id)과 복사할 코드를 얻는 데 쓴다. */
@@ -51,7 +52,8 @@ export function Markdown({ children }: { children: string }) {
           ),
         }}
       >
-        {children}
+        {/* 가린 값 표시(<IP>, <메일>)가 HTML 태그로 보여 지워지지 않게 한다 (코드 안은 그대로) */}
+        {escapeMaskTags(children)}
       </ReactMarkdown>
     </div>
   );

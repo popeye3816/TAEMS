@@ -13,7 +13,8 @@ import { ArrowLeft, ArrowRight, ChevronRight, Eye, GraduationCap, Pencil, Thumbs
 import { requireRole } from "@/lib/auth";
 import { pathRoles } from "@/lib/roles";
 import { getKb, getLearnNeighbors, suggestKb } from "@/lib/kb";
-import { KB_KIND_LABEL, extractToc, kbDates, kbHref, splitInlineCode, type KbKind, type TocItem } from "@/lib/kb-fields";
+import { KB_KIND_LABEL, extractToc, kbDates, kbHref, type KbKind, type TocItem } from "@/lib/kb-fields";
+import { fieldMarkdown } from "@/lib/kb-markdown";
 import { formatDateTime } from "@/lib/format";
 import { ContentSkeleton } from "@/components/page-header";
 import { ConfirmSubmit } from "@/components/action-form";
@@ -196,15 +197,11 @@ function Section({ title, body, highlight, emptyHint }: { title: string; body: s
     <section className={clsx("card p-5", highlight && "border-emerald-200 bg-emerald-50/30")}>
       <h2 className={clsx("text-sm font-semibold", highlight ? "text-emerald-800" : "text-slate-600")}>{title}</h2>
       {body ? (
-        <p className="mt-2 whitespace-pre-wrap break-words text-[15px] leading-7 text-slate-900">
-          {splitInlineCode(body).map((part, i) =>
-            part.code ? (
-              <code key={i} className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[0.85em] text-slate-900">{part.text}</code>
-            ) : (
-              part.text
-            ),
-          )}
-        </p>
+        // 마크다운으로 그린다 (2026-12-04): 작업일지에서 가져온 글은 글머리표·소제목으로 나뉘어 있다.
+        // 사람이 평문으로 쓴 글도 줄바꿈이 그대로 보이게 fieldMarkdown 이 다듬는다.
+        <div className="mt-2 break-words">
+          <Markdown>{fieldMarkdown(body)}</Markdown>
+        </div>
       ) : (
         <p className="mt-2 text-sm text-slate-400">{emptyHint ?? "—"}</p>
       )}

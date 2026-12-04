@@ -27,7 +27,39 @@ export function parseArgs(argv) {
   }
   // 등록 기록 파일 이름은 .json 이 아니므로 아래 찾기에 섞이지 않는다
   const file = argv.find((a, n) => a.endsWith(".json") && argv[n - 1] !== "--ledger") ?? ".import/kb.json";
-  return { apply: argv.includes("--apply"), file, ledger };
+  return { apply: argv.includes("--apply"), file, ledger, refresh: argv.includes("--refresh-drafts") };
+}
+
+// 다시 바꿀 칸: 글의 모양(나누기 규칙)이 바뀌면 달라지는 칸만. 제목·분류·태그·고객사는 사람이 화면에서
+// 고쳤을 수도 있고 모양과 상관없으므로 건드리지 않는다.
+export const REFRESH_FIELDS = ["symptom", "cause", "solution", "content"];
+
+/**
+ * 이미 들어간 초안을 새 변환 결과로 바꿀 계획을 세운다 (DB는 건드리지 않음).
+ * 인자: items — 새로 변환한 적재 파일의 글, rows — DB 의 글 [{id, source_note, status, updated_by, symptom, …}]
+ * 돌려주는 값: { updates: [{id, title, fields}], edited, published, same, missing }
+ *   updates   — 바꿀 글과 바뀌는 칸만 담은 fields
+ *   edited    — 사람이 고치거나 게시·초안 전환을 한 적이 있어(updated_by 있음) 건너뛴 건수
+ *   published — 게시된 글이라 건너뛴 건수 (게시된 글은 사람이 확인한 글이므로 자동으로 바꾸지 않는다)
+ *   same      — 이미 새 모양과 같은 건수
+ *   missing   — DB 에 없는 글(아직 안 넣었거나 지워짐) 건수 — 새로 넣는 일은 이 기능이 하지 않는다
+ */
+export function planRefresh(items, rows) {
+  const bySource = new Map(rows.map((r) => [r.source_note, r]));
+  const plan = { updates: [], edited: 0, published: 0, same: 0, missing: 0 };
+  for (const i of items) {
+    const row = bySource.get(i.source_note);
+    if (!row) plan.missing++;
+    else if (row.status !== "draft") plan.published++;
+    else if (row.updated_by) plan.edited++;
+    else {
+      const fields = {};
+      for (const k of REFRESH_FIELDS) if ((i[k] ?? null) !== (row[k] ?? null)) fields[k] = i[k] ?? null;
+      if (Object.keys(fields).length) plan.updates.push({ id: row.id, title: i.title, fields });
+      else plan.same++;
+    }
+  }
+  return plan;
 }
 
 /**

@@ -48,6 +48,7 @@ from pathlib import Path
 # 같은 폴더의 masking.py 를 어디서 실행하든 찾을 수 있게 한다
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from masking import find_review_values, mask_text  # noqa: E402  (위의 경로 추가 뒤에 불러와야 한다)
+from kb_structure import bullets_all, structure, tidy_question  # noqa: E402
 
 # ── 설정 ──────────────────────────────────────────────────────────────────
 
@@ -324,8 +325,11 @@ def to_item(e: Entry, author: str | None = DEFAULT_AUTHOR) -> dict:
     돌려주는 값: dict. DB 칸과 1:1 인 값 외에 검토용 값(masked, review, key, project)이 들어 있다.
              kb-load.mjs 는 검토용 값을 무시한다.
 
-    칸 대응: 질문 → 증상(symptom), 결론 → 해결 방법(solution), 산출물 → 본문(content),
-            키워드 → 태그. 작업일지에는 '원인'이 따로 없어 원인(cause)은 비워 두고 검토 때 채운다.
+    칸 대응 (2026-12-04 개편 — 한 문단을 통째로 넣으면 읽히지 않아서 kb_structure 로 나눈다):
+      질문 → 증상(symptom, 길면 글머리표)
+      결론 → 원인 문장은 원인(cause), 나머지는 해결 방법(solution, 글머리표·긴 글은 소제목 묶음)
+      결론의 시험·검증 문장, "미해결:" 항목, 원본·산출물 → 추가 설명(content)의 소제목 아래
+      키워드 → 태그. 원인 문장이 없으면 원인 칸은 비워 두고 검토 때 채운다.
     모든 글은 초안(draft)으로 만든다. 사람이 다듬은 뒤 화면에서 게시한다.
     """
     q = mask_text(e.question)
@@ -336,9 +340,16 @@ def to_item(e: Entry, author: str | None = DEFAULT_AUTHOR) -> dict:
     if "미해결" in e.conclusion and "미해결" not in tags:
         tags.append("미해결")  # 결론이 안 난 사례는 태그로 표시해 나중에 찾기 쉽게 한다
 
-    content_lines = [f"원본: Claude 작업일지 {e.file} › {e.date} {t.text}"]
+    st = structure(c.text)
+    content_parts: list[str] = []
+    if st.verify:
+        content_parts.append("### 시험·검증\n\n" + bullets_all(st.verify))
+    if st.todo:
+        content_parts.append("### 남은 일\n\n" + bullets_all(st.todo))
+    source = [f"Claude 작업일지 {e.file} › {e.date} {t.text}"]
     if o.text:
-        content_lines.append(f"산출물(작성자 노트북에 있음): {o.text}")
+        source.append(f"산출물(작성자 노트북에 있음): {o.text}")
+    content_parts.append("### 원본\n\n" + bullets_all(source))
 
     return {
         # ── DB에 들어가는 값 ──
@@ -351,10 +362,10 @@ def to_item(e: Entry, author: str | None = DEFAULT_AUTHOR) -> dict:
         "product": product_for(e),
         "environment": None,
         "tags": tags[:20],  # 화면의 태그 입력 제한(20개)에 맞춘다
-        "symptom": q.text or None,
-        "cause": None,
-        "solution": c.text or None,
-        "content": "\n\n".join(content_lines),
+        "symptom": tidy_question(q.text) or None,
+        "cause": st.cause or None,
+        "solution": st.solution or None,
+        "content": "\n\n".join(content_parts),
         "author_name": author,
         "customer_name": CUSTOMER_OF_PROJECT.get(e.project),
         # ── 검토용 값 ──

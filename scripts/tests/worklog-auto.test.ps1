@@ -50,8 +50,15 @@ import { createClient } from '@supabase/supabase-js';
 const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
 const op = process.argv[1], note = process.argv[2];
 if (op === 'list') {
-  const { data, error } = await db.from('kb_articles').select('source_note,status,kind').like('source_note', '작업일지 2099-%').order('source_note');
+  const { data, error } = await db.from('kb_articles').select('source_note,status,kind,cause,solution,updated_by').like('source_note', '작업일지 2099-%').order('source_note');
   if (error) throw error; console.log(JSON.stringify(data));
+} else if (op === 'set-old') {
+  // 예전 모양(한 덩어리, 원인 칸 비어 있음)으로 되돌린다 — 다시 바꾸기 시험용
+  const { error } = await db.from('kb_articles').update({ cause: null, solution: '옛 모양 한 덩어리' }).like('source_note', '작업일지 2099-%'); if (error) throw error; console.log('[]');
+} else if (op === 'set-edited') {
+  // 사람이 화면에서 고친 것처럼 updated_by 를 채운다 (아무 계정 하나)
+  const { data: p } = await db.from('profiles').select('id').limit(1).single();
+  const { error } = await db.from('kb_articles').update({ updated_by: p.id }).eq('source_note', note); if (error) throw error; console.log('[]');
 } else if (op === 'delete-one') {
   const { error } = await db.from('kb_articles').delete().eq('source_note', note); if (error) throw error; console.log('[]');
 } else {
@@ -186,6 +193,27 @@ try {
   Check '시각을 잘못 주면 바꾸지 않는다' ($LASTEXITCODE -ne 0 -and ([datetime](Get-ScheduledTask -TaskName $tn).Triggers[0].StartBoundary).ToString('HH:mm') -eq '03:17') $o
   $o = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $reg uninstall -TaskName $tn 2>&1 | ForEach-Object { "$_" }) -join "`n"
   Check '삭제된다' ($null -eq (Get-ScheduledTask -TaskName $tn -ErrorAction SilentlyContinue) -and $o -match '삭제했습니다') $o
+
+  Write-Output '[10] 이미 들어간 초안을 새 모양으로 다시 바꾸기 (--refresh-drafts, 사람이 고친 글은 그대로)'
+  # 지금 DB: 01-03(제니퍼), 01-04(새 항목) 두 건. 01-02 는 [4]에서 지웠다.
+  Db 'set-old' | Out-Null
+  Db 'set-edited' '작업일지 2099-01-04 통합시험 새 항목' | Out-Null
+  $json = Join-Path $outRel 'worklog-kb.json'
+  $ErrorActionPreference = 'Continue'
+  $o = (& node "--env-file=$EnvFile" scripts/import/kb-load.mjs $json --refresh-drafts 2>&1 | ForEach-Object { "$_" }) -join "`n"
+  # Db 결과는 변수에 담은 뒤 걸러야 한다 (바로 파이프로 넘기면 배열이 한 덩어리로 넘어간다)
+  $before = Db 'list'
+  Check '미리보기: 바꿀 1건·고친 글 1건·없는 글 1건, DB 는 그대로' ($o -match '바꿀 초안 1건' -and $o -match '사람이 고친 글 1건' -and $o -match 'DB에 없음 1건' -and @($before | Where-Object { $_.solution -eq '옛 모양 한 덩어리' }).Count -eq 2) $o
+  $o = (& node "--env-file=$EnvFile" scripts/import/kb-load.mjs $json --refresh-drafts --apply 2>&1 | ForEach-Object { "$_" }) -join "`n"
+  $ErrorActionPreference = 'Stop'
+  $rows = Db 'list'
+  $jen = $rows | Where-Object { $_.source_note -like '*제니퍼*' }
+  $edited = $rows | Where-Object { $_.source_note -like '*새 항목' }
+  Check '바꾸기 완료와 다시 읽어 확인 메시지' ($o -match '바꾸기 완료: 1건' -and $o -match '아직 다른 글 0건') $o
+  Check '손대지 않은 초안은 새 내용으로 바뀐다' ($jen.solution -eq '완료') ($jen | ConvertTo-Json -Compress)
+  Check '사람이 고친 글은 그대로다' ($edited.solution -eq '옛 모양 한 덩어리') ($edited | ConvertTo-Json -Compress)
+  $o = (& node "--env-file=$EnvFile" scripts/import/kb-load.mjs $json --refresh-drafts 2>&1 | ForEach-Object { "$_" }) -join "`n"
+  Check '다시 미리보기하면 바꿀 것 0건' ($o -match '바꿀 초안 0건') $o
 } finally {
   Unregister-ScheduledTask -TaskName 'TaemsKbWorklogDaily-Test' -Confirm:$false -ErrorAction SilentlyContinue
   Db 'cleanup' | Out-Null

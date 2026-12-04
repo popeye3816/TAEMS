@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { appendLedger, createLedger, parseArgs, pickFresh, readLedger } from "../import/kb-load-lib.mjs";
+import { appendLedger, createLedger, parseArgs, pickFresh, planRefresh, readLedger } from "../import/kb-load-lib.mjs";
 
 const item = (n) => ({ source_note: `작업일지 2026-12-0${n} 제목${n}`, title: `제목${n}` });
 
@@ -25,14 +25,14 @@ function withTmp(fn) {
 // ── 인자 ────────────────────────────────────────────────────────────────
 
 test("parseArgs: 예전 사용법(파일 없이, --apply 만)은 그대로 동작한다", () => {
-  assert.deepEqual(parseArgs([]), { apply: false, file: ".import/kb.json", ledger: null });
-  assert.deepEqual(parseArgs(["--apply"]), { apply: true, file: ".import/kb.json", ledger: null });
-  assert.deepEqual(parseArgs([".import/worklog-kb.json", "--apply"]), { apply: true, file: ".import/worklog-kb.json", ledger: null });
+  assert.deepEqual(parseArgs([]), { apply: false, file: ".import/kb.json", ledger: null, refresh: false });
+  assert.deepEqual(parseArgs(["--apply"]), { apply: true, file: ".import/kb.json", ledger: null, refresh: false });
+  assert.deepEqual(parseArgs([".import/worklog-kb.json", "--apply"]), { apply: true, file: ".import/worklog-kb.json", ledger: null, refresh: false });
 });
 
 test("parseArgs: --ledger 는 순서와 상관없이 읽고, 적재 파일과 섞이지 않는다", () => {
-  assert.deepEqual(parseArgs(["--ledger", "a/기록.txt", "x.json", "--apply"]), { apply: true, file: "x.json", ledger: "a/기록.txt" });
-  assert.deepEqual(parseArgs(["x.json", "--ledger", "a/기록.txt"]), { apply: false, file: "x.json", ledger: "a/기록.txt" });
+  assert.deepEqual(parseArgs(["--ledger", "a/기록.txt", "x.json", "--apply"]), { apply: true, file: "x.json", ledger: "a/기록.txt", refresh: false });
+  assert.deepEqual(parseArgs(["x.json", "--ledger", "a/기록.txt"]), { apply: false, file: "x.json", ledger: "a/기록.txt", refresh: false });
 });
 
 test("parseArgs: --ledger 뒤에 파일이 없으면 사용법을 알려 주는 오류", () => {
@@ -90,3 +90,46 @@ test("등록 기록: 메모장으로 고쳐 BOM·CRLF·빈 줄이 생겨도 같�
     writeFileSync(path, "﻿작업일지 2026-12-01 가\r\n\r\n  # 설명\r\n작업일지 2026-12-02 나  \r\n", "utf8");
     assert.deepEqual([...readLedger(path)], ["작업일지 2026-12-01 가", "작업일지 2026-12-02 나"]);
   }));
+
+// ── 이미 들어간 초안 다시 바꾸기 (--refresh-drafts, 2026-12-04) ──────────
+
+test("parseArgs: --refresh-drafts", () => {
+  assert.equal(parseArgs(["x.json", "--refresh-drafts"]).refresh, true);
+  assert.equal(parseArgs(["x.json", "--refresh-drafts", "--apply"]).apply, true);
+});
+
+const row = (n, extra = {}) => ({
+  id: `id${n}`, source_note: `작업일지 2026-12-0${n} 제목${n}`, status: "draft", updated_by: null,
+  symptom: "옛 증상", cause: null, solution: "옛 해결 한 덩어리", content: "원본: …", ...extra,
+});
+const fresh = (n) => ({
+  source_note: `작업일지 2026-12-0${n} 제목${n}`, title: `제목${n}`,
+  symptom: "옛 증상", cause: "원인 문장", solution: "- 조치 1\n- 조치 2", content: "### 원본\n\n- …",
+});
+
+test("planRefresh: 사람이 손대지 않은 초안만, 바뀐 칸만 바꾼다", () => {
+  const p = planRefresh([fresh(1)], [row(1)]);
+  assert.equal(p.updates.length, 1);
+  assert.deepEqual(Object.keys(p.updates[0].fields).sort(), ["cause", "content", "solution"]); // 증상은 같아서 빠짐
+  assert.equal(p.updates[0].id, "id1");
+});
+
+test("planRefresh: 사람이 고친 글·게시된 글·없는 글·이미 같은 글은 건드리지 않는다", () => {
+  const items = [fresh(1), fresh(2), fresh(3), fresh(4)];
+  const rows = [
+    row(1, { updated_by: "사람" }), // 고쳤거나 게시·초안 전환을 눌렀던 글
+    row(2, { status: "published" }),
+    { ...row(4), ...fresh(4), id: "id4" }, // 이미 새 모양
+  ];
+  const p = planRefresh(items, rows);
+  assert.deepEqual(
+    { n: p.updates.length, edited: p.edited, published: p.published, same: p.same, missing: p.missing },
+    { n: 0, edited: 1, published: 1, same: 1, missing: 1 },
+  );
+});
+
+test("planRefresh: 빈 칸(null)과 없는 칸(undefined)은 같은 것으로 본다", () => {
+  const item = { ...fresh(1), cause: undefined };
+  const p = planRefresh([item], [{ ...row(1), ...fresh(1), cause: null, id: "id1" }]);
+  assert.equal(p.same, 1);
+});

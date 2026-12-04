@@ -297,9 +297,14 @@ class ConvertTest(unittest.TestCase):
         self.assertEqual((i["kind"], i["status"], i["category"], i["product"]), ("case", "draft", "JENNIFER", "JENNIFER"))
         self.assertIn(i["topic"], worklog.KB_TOPICS)
         self.assertEqual(i["source_note"], "작업일지 2026-01-05 뷰서버 기동 실패 분석")
-        self.assertIsNone(i["cause"])
-        self.assertIn("원본: Claude 작업일지 2026-01.md", i["content"])
+        # 2026-12-04 개편: "… 이 원인" 문장은 원인 칸으로, 나머지는 해결 방법 칸으로 나뉜다
+        self.assertEqual(i["cause"], "H2 잠금 파일이 원인")
+        self.assertNotIn("원인", i["solution"])
+        self.assertIn("### 원본", i["content"])
+        self.assertIn("- Claude 작업일지 2026-01.md › 2026-01-05", i["content"])
         self.assertIn("산출물(작성자 노트북에 있음)", i["content"])
+        # "미해결: 라이선스 확인" 은 추가 설명의 '남은 일' 로 간다
+        self.assertIn("### 남은 일\n\n- 라이선스 확인", self.items[1]["content"])
         self.assertEqual(i["author_name"], "이충호")
 
     def test_민감정보가_결과에_남지_않는다(self):
@@ -398,7 +403,7 @@ class RealWorklogTest(unittest.TestCase):
 
     def test_가려야_할_값이_본문에_남아_있지_않다(self):
         for i in self.items:
-            body = "\n".join(str(i[k] or "") for k in ("title", "symptom", "solution", "content", "environment")) + " ".join(i["tags"])
+            body = "\n".join(str(i[k] or "") for k in ("title", "symptom", "cause", "solution", "content", "environment")) + " ".join(i["tags"])
             for name, pattern in (("사설 IP", masking.PRIVATE_IP), ("메일", masking.EMAIL), ("휴대전화", masking.MOBILE),
                                   ("개인키", masking.PRIVATE_KEY)):
                 self.assertIsNone(pattern.search(body), f"{name} 남음: {i['key']}")
