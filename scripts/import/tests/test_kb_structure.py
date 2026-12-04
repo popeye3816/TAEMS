@@ -103,6 +103,34 @@ class LabelTest(unittest.TestCase):
                 self.assertEqual(ks.bold_label(s), s)
 
 
+class ExplodeTest(unittest.TestCase):
+    """긴 나열 문장 펼치기."""
+
+    def test_긴_나열은_하위_글머리표로(self):
+        items = [f"항목{n} 설명을 길게 적은 문장 조각으로 실제 확인 결과를 담았습니다(a, b)" for n in range(1, 6)]
+        line = "실제 WAS 로 설치해 확인: " + ", ".join(items)
+        self.assertGreater(len(line), ks.EXPLODE_MIN)
+        self.assertEqual(ks.explode(line), "실제 WAS 로 설치해 확인:\n" + "\n".join(f"  - {x}" for x in items))
+
+    def test_짧거나_조각이_적거나_머리말이_길면_그대로(self):
+        self.assertEqual(ks.explode("확인: a, b, c"), "확인: a, b, c")  # 짧음
+        two = "확인: " + "가" * 150 + ", " + "나" * 150
+        self.assertEqual(ks.explode(two), two)  # 조각 2개
+        long_head = "머" * 170 + ": a, b, c, " + "d" * 50
+        self.assertEqual(ks.explode(long_head), long_head)
+        no_colon = "가" * 250
+        self.assertEqual(ks.explode(no_colon), no_colon)
+
+    def test_시각의_콜론에서는_나누지_않는다(self):
+        line = "09:48부터 " + ", ".join("오류 반복 기록이 이어짐" for _ in range(20))
+        self.assertEqual(ks.explode(line), line)
+
+    def test_글머리표에서_하위_목록으로_들여쓴다(self):
+        line = "설치해 확인: " + ", ".join("x" * 60 for _ in range(4))
+        out = ks.bullets(["짧은 문장", line])
+        self.assertIn("- 설치해 확인:\n  - " + "x" * 60, out)
+
+
 class StructureTest(unittest.TestCase):
     """결론 전체 나누기."""
 

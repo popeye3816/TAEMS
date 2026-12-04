@@ -164,18 +164,42 @@ def bold_label(sentence: str) -> str:
     return f"**{label}**: {m.group(2)}"
 
 
+# 이 길이보다 긴 문장이 "머리말: a, b, c" 꼴이면 a·b·c 를 하위 글머리표로 펼친다
+EXPLODE_MIN = 200
+
+
+def explode(line: str) -> str:
+    """
+    긴 나열 문장을 하위 글머리표로 펼친다.
+
+    예: "실제 WAS 로 설치해 확인: A 바뀜, B 결과, C 실패" (200자 넘을 때)
+        → "실제 WAS 로 설치해 확인:\\n  - A 바뀜\\n  - B 결과\\n  - C 실패"
+    조건: 괄호 밖 첫 ": " 앞(머리말)이 160자 이하이고, 뒤를 괄호 밖 ", " 로 나눈 조각이 3개 이상일 때만.
+    그 밖에는 그대로 돌려준다 (억지로 나누면 문장이 끊겨 오히려 읽기 어렵다).
+    """
+    if len(line) < EXPLODE_MIN:
+        return line
+    parts = split_top(line, (": ", "： "))
+    if len(parts) < 2 or len(parts[0]) > 160:
+        return line
+    items = split_top(": ".join(parts[1:]), (", ",))
+    if len(items) < 3:
+        return line
+    return parts[0] + ":\n" + "\n".join(f"  - {x}" for x in items)
+
+
 def bullets(lines: list[str]) -> str:
     """문장 목록을 마크다운 글머리표로. 한 문장뿐이면 글머리표 없이 그대로 (짧은 글이 오히려 어수선해지지 않게)."""
     if not lines:
         return ""
     if len(lines) == 1:
-        return lines[0]
-    return "\n".join(f"- {line}" for line in lines)
+        return explode(lines[0])
+    return "\n".join(f"- {explode(line)}" for line in lines)
 
 
 def bullets_all(lines: list[str]) -> str:
-    """한 줄이어도 글머리표로 (소제목 아래 목록처럼 모양을 맞춰야 할 때)."""
-    return "\n".join(f"- {line}" for line in lines)
+    """한 줄이어도 글머리표로 (소제목 아래 목록처럼 모양을 맞춰야 할 때). 긴 나열은 하위 글머리표로 펼친다."""
+    return "\n".join(f"- {explode(line)}" for line in lines)
 
 
 def grouped(lines: list[str]) -> str:
