@@ -1,14 +1,23 @@
 // 보안공지 화면에서 함께 쓰는 작은 표시 (CVSS 점수, 판정, 출처)
 
 import clsx from "clsx";
-import { SB_STATUS_LABEL, type SbStatus } from "@/lib/security-bulletins";
+import { cvssLevel, SB_STATUS_LABEL, type SbStatus } from "@/lib/security-bulletins";
 
 /** CVSS 점수: 9.0 이상 긴급(빨강), 7.0 이상 높음(주황), 4.0 이상 보통(노랑), 그 아래 낮음 — CVSS v3 등급 기준 */
 export function CvssBadge({ score }: { score: number | null }) {
   if (score === null) return <span className="text-xs text-slate-400">-</span>;
   const tone =
     score >= 9 ? "bg-red-600 text-white" : score >= 7 ? "bg-orange-100 text-orange-800" : score >= 4 ? "bg-yellow-50 text-yellow-800" : "bg-slate-100 text-slate-600";
-  return <span className={clsx("inline-block rounded px-1.5 py-0.5 text-xs font-semibold tabular-nums", tone)}>{score.toFixed(1)}</span>;
+  const level = cvssLevel(score);
+  // 숫자만으로는 얼마나 위험한지 알기 어려워 등급 낱말을 함께 쓴다 (예: "9.1 긴급")
+  return (
+    <span
+      className={clsx("inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-semibold tabular-nums", tone)}
+      title={`CVSS 위험도 점수 ${score.toFixed(1)} / 10 — ${level?.label ?? ""} (9.0 이상 긴급, 7.0 이상 높음, 4.0 이상 보통, 그 아래 낮음). 공지 안 CVE 중 가장 높은 점수`}
+    >
+      {score.toFixed(1)} {level?.label}
+    </span>
+  );
 }
 
 /** 판정 이름표 */

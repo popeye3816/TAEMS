@@ -592,7 +592,7 @@ export function sbHref(query: SbQuery, patch: Partial<SbQuery> = {}): string {
 
 /** 목록 필터 (DB 에서 다 읽은 뒤 화면에서 거른다 — 공지는 하루 몇 건이라 많지 않다) */
 export function filterBulletins<
-  T extends { title: string; doc_no: string; cve_ids: string[]; products: string[]; max_cvss: number | null; affected_count: number },
+  T extends { title: string; ko_title?: string; doc_no: string; cve_ids: string[]; products: string[]; max_cvss: number | null; affected_count: number },
 >(list: T[], q: SbQuery): T[] {
   const words = (q.q ?? "").toLowerCase().split(/\s+/).filter(Boolean);
   const min = q.cvss ? Number(q.cvss) : null;
@@ -600,7 +600,162 @@ export function filterBulletins<
     if (q.product && !b.products.includes(q.product)) return false;
     if (min !== null && (b.max_cvss === null || b.max_cvss < min)) return false;
     if (q.affected === "1" && b.affected_count === 0) return false;
-    const hay = `${b.title} ${b.doc_no} ${b.cve_ids.join(" ")}`.toLowerCase();
+    const hay = `${b.ko_title ?? ""} ${b.title} ${b.doc_no} ${b.cve_ids.join(" ")}`.toLowerCase(); // 한글 제목으로도 찾는다
     return words.every((w) => hay.includes(w));
   });
+}
+
+// ── 한글 제목·CVSS 등급 (화면 표시용) ─────────────────────────────────────
+//
+// IBM 공지 제목은 영어로 길어서("Security Bulletin: IBM WebSphere Application Server Liberty is affected by …")
+// 목록에서 무슨 공지인지 바로 알기 어렵다. 그래서 화면은 한글 제목을 크게, 영문 원제목을 그 아래 작게 보여 준다.
+// 한글 제목은 번역기가 아니라 공지 안의 값(제품·원인 구성요소·CWE)으로 규칙에 따라 만든다 → 틀린 번역이 생기지 않고,
+// 규칙에 없는 경우에는 "보안 취약점" 처럼 뭉뚱그려 쓴다(추측하지 않음). 사람이 고친 제목(title_ko)이 있으면 그것을 쓴다.
+
+/** CWE 번호 → 한글 이름 (자주 나오는 것만. 없는 번호는 제목 낱말로 한 번 더 찾고, 그래도 없으면 "보안 취약점") */
+export const CWE_KO: Record<number, string> = {
+  20: "입력값 검증 미흡",
+  22: "경로 조작",
+  59: "링크 따라가기",
+  74: "주입",
+  77: "명령 주입",
+  78: "OS 명령 주입",
+  79: "크로스 사이트 스크립팅(XSS)",
+  89: "SQL 주입",
+  90: "LDAP 주입",
+  91: "XML 주입",
+  94: "코드 주입",
+  113: "HTTP 응답 분할",
+  117: "로그 주입",
+  119: "메모리 범위 밖 접근",
+  125: "메모리 범위 밖 읽기",
+  190: "정수 오버플로",
+  200: "정보 노출",
+  209: "오류 메시지 정보 노출",
+  250: "불필요한 권한으로 실행",
+  269: "권한 관리 미흡",
+  284: "접근 통제 미흡",
+  285: "권한 검사 미흡",
+  287: "인증 우회",
+  295: "인증서 검증 미흡",
+  306: "인증 없이 중요 기능 실행",
+  311: "중요 정보 암호화 누락",
+  319: "중요 정보 평문 전송",
+  327: "취약한 암호 알고리즘",
+  352: "요청 위조(CSRF)",
+  362: "경쟁 상태",
+  384: "세션 고정",
+  400: "자원 고갈(서비스 거부)",
+  401: "메모리 누수",
+  416: "해제된 메모리 사용",
+  434: "위험한 파일 업로드",
+  444: "HTTP 요청 밀반입",
+  476: "널 포인터 역참조",
+  502: "신뢰할 수 없는 데이터 역직렬화",
+  532: "로그 정보 노출",
+  601: "오픈 리다이렉트",
+  611: "XML 외부 개체 참조(XXE)",
+  613: "세션 만료 미흡",
+  639: "권한 없는 객체 접근",
+  668: "부적절한 자원 노출",
+  674: "무한 재귀(서비스 거부)",
+  693: "보호 기능 우회",
+  732: "부적절한 권한 설정",
+  770: "자원 제한 없음(서비스 거부)",
+  776: "XML 개체 확장(서비스 거부)",
+  787: "메모리 범위 밖 쓰기",
+  798: "하드코딩된 인증 정보",
+  862: "권한 검사 누락",
+  863: "권한 검사 오류",
+  918: "서버 측 요청 위조(SSRF)",
+  1021: "클릭재킹",
+  1333: "정규식 서비스 거부(ReDoS)",
+};
+
+/** CWE 가 없거나 사전에 없을 때 제목 낱말로 찾는 표 (위에서부터 먼저 맞는 것) */
+const TITLE_KIND_KO: [RegExp, string][] = [
+  [/denial of service/i, "서비스 거부"],
+  [/cross[- ]site scripting/i, "크로스 사이트 스크립팅(XSS)"],
+  [/request forgery/i, "요청 위조"],
+  [/XML external entity|XXE/i, "XML 외부 개체 참조(XXE)"],
+  [/remote code execution|arbitrary code/i, "원격 코드 실행"],
+  [/sensitive information|information disclosure/i, "정보 노출"],
+  [/spoofing/i, "스푸핑"],
+  [/security (?:restrictions )?bypass|bypass/i, "보안 우회"],
+  [/privilege escalation|elevat/i, "권한 상승"],
+  [/directory traversal|path traversal/i, "경로 조작"],
+  [/injection/i, "주입"],
+];
+
+/** 제목에 쓰는 짧은 제품 이름 (tWAS → "WAS") */
+const PRODUCT_SHORT: Record<string, string> = { tWAS: "WAS", Liberty: "Liberty", IHS: "IHS", Java: "Java" };
+const PRODUCT_ORDER = ["tWAS", "Liberty", "IHS", "Java"];
+
+const MONTH_KO: Record<string, number> = {
+  january: 1, february: 2, march: 3, april: 4, may: 5, june: 6,
+  july: 7, august: 8, september: 9, october: 10, november: 11, december: 12,
+};
+
+/** "CWE-209: Generation of …" → 209. 숫자가 없으면 null */
+function cweNumber(cwe: string | null | undefined): number | null {
+  const m = /CWE-(\d+)/i.exec(cwe ?? "");
+  return m ? Number(m[1]) : null;
+}
+
+/** 제목에서 원인 구성요소 이름을 뽑는다. "… due to Apache James Mime4J (CVE…)" → "Mime4J", "Vulnerability in Apache Commons affects …" → "Commons" */
+export function titleComponent(title: string): string | null {
+  const t = title.replace(/^Security Bulletin:\s*/i, "");
+  const m =
+    /\bdue to (?:the use of )?(.+?)\s*(?:\(CVE|$)/i.exec(t) ?? /\bVulnerabilit(?:y|ies) in (.+?) (?:affects?|in)\b/i.exec(t);
+  if (!m) return null;
+  let c = m[1].trim().replace(/[®™]/g, "");
+  if (/\b(19|20)\d{2} CPU\b/i.test(c) || /^(a|an|the)\b/i.test(c)) return null; // "October 2026 CPU" 는 구성요소가 아니다
+  c = c.replace(/^(?:Apache\s+)?(?:James\s+)?/i, "").replace(/^IBM\s+/i, "").trim();
+  return c && c.length <= 40 ? c : null;
+}
+
+/**
+ * 자동 한글 제목. 예:
+ *   7300776 → "Liberty: Mime4J 자원 제한 없음(서비스 거부)"
+ *   7300800 → "WAS·Liberty: 서버 측 요청 위조(SSRF)"
+ *   7298902 → "WAS·Liberty: IBM Java SDK 여러 취약점 (2026년 10월 CPU)"
+ * 인자: 공지의 제목·제품·CVE(CWE)·종류. 돌려주는 값: 한 줄 한글 제목.
+ */
+export function koreanTitle(b: { title: string; products: string[]; cves: Pick<SbCve, "cwe">[]; kind?: string }): string {
+  const prods = PRODUCT_ORDER.filter((p) => b.products.includes(p) && p !== "Java").map((p) => PRODUCT_SHORT[p]);
+  const head = prods.length ? `${prods.join("·")}: ` : "";
+
+  // Java SDK 분기 공지 (Oracle CPU 묶음) — 취약점이 수십 개라 종류 대신 "여러 취약점"과 분기를 쓴다
+  if (isJavaSdkBulletin(b)) {
+    const cpu = /\b(January|April|July|October)\s+((?:19|20)\d{2})\s+CPU\b/i.exec(b.title);
+    const when = cpu ? ` (${cpu[2]}년 ${MONTH_KO[cpu[1].toLowerCase()]}월 CPU)` : "";
+    return `${head}IBM Java SDK 여러 취약점${when}`;
+  }
+
+  if (b.kind && b.kind !== "security") return `${head}안내 공지`;
+
+  // 취약점 종류: 공지 안 CWE 의 종류 수로 정한다 (1개 → 그 이름, 2개 이상 → "여러 취약점")
+  const nums = [...new Set(b.cves.map((c) => cweNumber(c.cwe)).filter((n): n is number => n !== null))];
+  let kindKo: string | null = null;
+  if (nums.length === 1) kindKo = CWE_KO[nums[0]] ?? null;
+  else if (nums.length > 1) kindKo = "여러 취약점";
+  if (!kindKo) kindKo = TITLE_KIND_KO.find(([re]) => re.test(b.title))?.[1] ?? (/multiple vulnerabilities/i.test(b.title) ? "여러 취약점" : "보안 취약점");
+
+  const comp = titleComponent(b.title);
+  return `${head}${comp ? `${comp} ` : ""}${kindKo}`;
+}
+
+/** 화면에 보일 한글 제목: 사람이 고친 제목 → 없으면 자동 제목 */
+export function displayKoreanTitle(b: Parameters<typeof koreanTitle>[0] & { title_ko?: string | null }): string {
+  return b.title_ko?.trim() || koreanTitle(b);
+}
+
+/** CVSS v3 등급 (FIRST 기준): 9.0~ 긴급, 7.0~ 높음, 4.0~ 보통, 0.1~ 낮음, 0 없음 */
+export function cvssLevel(score: number | null | undefined): { key: "critical" | "high" | "medium" | "low" | "none"; label: string } | null {
+  if (score === null || score === undefined || Number.isNaN(score)) return null;
+  if (score >= 9) return { key: "critical", label: "긴급" };
+  if (score >= 7) return { key: "high", label: "높음" };
+  if (score >= 4) return { key: "medium", label: "보통" };
+  if (score > 0) return { key: "low", label: "낮음" };
+  return { key: "none", label: "없음" };
 }

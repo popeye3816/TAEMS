@@ -1,4 +1,4 @@
--- 통합 시험: 보안공지 표·함수(20261216000000_security_bulletins.sql)가 실제 DB에서 뜻대로 동작하는가
+-- 통합 시험: 보안공지 표·함수(20261216000000_security_bulletins.sql, 20261216010000_security_bulletin_title_ko.sql)가 실제 DB에서 뜻대로 동작하는가
 --
 -- 실행 (노트북 내부 구성. Windows PowerShell 에서 저장소 폴더 기준):
 --   Get-Content scripts\tests\security-db.test.sql -Raw -Encoding utf8 | wsl -d Ubuntu-24.04 -u root -- docker exec -i supabase-db psql -U postgres -v ON_ERROR_STOP=1
@@ -257,6 +257,46 @@ set local role anon;
 select set_config('t.anon', (select count(*)::text from public.security_bulletins), true);
 reset role;
 select pg_temp.ok(current_setting('t.anon') = '0', '로그인하지 않은 접속에는 아무것도 보이지 않는다');
+
+-- ── 4-2. 한글 제목 (title_ko, 2026-12-16 추가) ─────────────────────────────
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000e001","role":"authenticated"}', true);
+do $$
+begin
+  update public.security_bulletins set title_ko = '시험 한글 제목' where doc_no = '9999901';
+  perform set_config('t.title_ko', 'allowed', true);
+exception when insufficient_privilege then
+  perform set_config('t.title_ko', 'denied', true);
+end $$;
+reset role;
+select pg_temp.ok(current_setting('t.title_ko') = 'allowed'
+                  and (select title_ko = '시험 한글 제목' from public.security_bulletins where doc_no = '9999901'),
+                  '엔지니어는 한글 제목을 고칠 수 있다');
+
+select public.load_security_bulletin('{"doc_no":"9999901","url":"u","title":"Security Bulletin: 시험 (재개정)"}');
+select pg_temp.ok((select (title, title_ko) = ('Security Bulletin: 시험 (재개정)', '시험 한글 제목') from public.security_bulletins where doc_no = '9999901'),
+                  '공지를 다시 적재해도 사람이 고친 한글 제목은 남는다');
+
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000e002","role":"authenticated"}', true);
+update public.security_bulletins set title_ko = '영업이 바꿈' where doc_no = '9999901'; -- RLS 로 보이지 않아 0행
+reset role;
+select set_config('request.jwt.claims', '', true);
+select pg_temp.ok((select title_ko = '시험 한글 제목' from public.security_bulletins where doc_no = '9999901'),
+                  '영업 계정은 한글 제목을 바꿀 수 없다');
+
+do $$
+begin
+  begin
+    update public.security_bulletins set title_ko = '   ' where doc_no = '9999901';
+  exception when check_violation then
+    perform pg_temp.ok(true, '한글 제목에 공백만 넣으면 거부한다 (비우려면 null)');
+    return;
+  end;
+  perform pg_temp.ok(false, '한글 제목에 공백만 넣으면 거부한다 (비우려면 null)');
+end $$;
+update public.security_bulletins set title_ko = null where doc_no = '9999901';
+select pg_temp.ok((select title_ko is null from public.security_bulletins where doc_no = '9999901'), '한글 제목을 비우면(null) 자동 제목으로 돌아간다');
 
 -- ── 5. 실제 데이터 (노트북 랩에 시드가 들어가 있을 때) ────────────────────
 select pg_temp.ok(

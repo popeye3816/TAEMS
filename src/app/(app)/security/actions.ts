@@ -5,6 +5,7 @@
 //   saveVerdict      판정 한 줄을 사람이 고친다 → 출처가 "사람"이 되어 자동 판정이 다시 덮어쓰지 않는다
 //   resetVerdict     사람 판정을 자동 판정으로 되돌린다 (그 고객사를 바로 다시 판정)
 //   saveNote         공지의 분석 메모
+//   saveKoreanTitle  공지의 한글 제목 (비우면 자동 한글 제목으로 돌아간다)
 //   saveServer       판정용 서버 등록·수정 → 그 고객사를 바로 다시 판정
 //   deleteServer     판정용 서버 삭제 → 그 서버의 판정도 지워지고(DB cascade) 고객사를 다시 판정
 
@@ -80,6 +81,21 @@ export async function saveNote(_prev: FormState, fd: FormData): Promise<FormStat
   if (error) return { error: `저장 실패: ${error.message}` };
   refresh();
   return { ok: "분석 메모를 저장했습니다." };
+}
+
+export async function saveKoreanTitle(_prev: FormState, fd: FormData): Promise<FormState> {
+  await requireStaff();
+  const id = text(fd, "id");
+  if (!isUuid(id)) return { error: "공지를 찾을 수 없습니다." };
+  // 줄바꿈·연속 공백은 한 칸으로 (목록에서 한 줄로 보이는 제목이라)
+  const value = (text(fd, "title_ko") ?? "").replace(/\s+/g, " ").trim();
+  if (value.length > 200) return { error: `한글 제목은 200자까지 적을 수 있습니다 (지금 ${value.length}자).` };
+  const supabase = await createClient();
+  // 빈 값이면 null 로 저장 → 화면이 다시 자동 한글 제목을 쓴다
+  const { error } = await supabase.from("security_bulletins").update({ title_ko: value || null }).eq("id", id);
+  if (error) return { error: `저장 실패: ${error.message}` };
+  refresh();
+  return { ok: value ? "한글 제목을 저장했습니다." : "자동 한글 제목으로 되돌렸습니다." };
 }
 
 export async function saveServer(_prev: FormState, fd: FormData): Promise<FormState> {

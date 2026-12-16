@@ -1,6 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import { customerStatus, type SbAffected, type SbCve, type SbStatus } from "@/lib/security-bulletins";
+import { customerStatus, displayKoreanTitle, type SbAffected, type SbCve, type SbStatus } from "@/lib/security-bulletins";
 
 // 보안공지 조회 (서버 전용). 로그인한 사람의 권한(RLS)으로 실행되며, 관리자·엔지니어만 읽을 수 있다.
 // 공지는 하루 몇 건 수준이라 목록은 한 번에 읽고 화면에서 거른다(filterBulletins).
@@ -8,7 +8,8 @@ import { customerStatus, type SbAffected, type SbCve, type SbStatus } from "@/li
 export type SbListItem = {
   id: string;
   doc_no: string;
-  title: string;
+  title: string; // 영문 원제목
+  ko_title: string; // 화면에 크게 보일 한글 제목 (사람이 고친 제목, 없으면 자동 제목)
   kind: string;
   published_on: string | null;
   products: string[];
@@ -25,7 +26,7 @@ export async function listBulletins(): Promise<SbListItem[]> {
   const [{ data: bl, error: e1 }, verdicts] = await Promise.all([
     supabase
       .from("security_bulletins")
-      .select("id, doc_no, title, kind, published_on, products, cve_ids, max_cvss, features")
+      .select("id, doc_no, title, title_ko, kind, published_on, products, cves, cve_ids, max_cvss, features")
       .order("published_on", { ascending: false, nullsFirst: false })
       .order("doc_no", { ascending: false }),
     readAllVerdictKeys(),
@@ -40,8 +41,10 @@ export async function listBulletins(): Promise<SbListItem[]> {
   }
   return (bl ?? []).map((b) => {
     const sums = [...(per.get(b.id)?.values() ?? [])].map((s) => customerStatus(s));
+    const { cves, title_ko, ...rest } = b; // cves 는 한글 제목(CWE)에만 쓰고 목록 데이터로는 넘기지 않는다
     return {
-      ...b,
+      ...rest,
+      ko_title: displayKoreanTitle({ ...b, cves: (cves ?? []) as SbCve[], title_ko }),
       max_cvss: b.max_cvss === null ? null : Number(b.max_cvss),
       affected_count: sums.filter((s) => s === "affected").length,
       unknown_count: sums.filter((s) => s === "unknown").length,
@@ -69,7 +72,10 @@ export type SbDetail = {
   id: string;
   doc_no: string;
   url: string;
-  title: string;
+  title: string; // 영문 원제목
+  title_ko: string | null; // 사람이 고친 한글 제목 (없으면 null)
+  ko_title: string; // 화면에 보일 한글 제목
+  auto_ko_title: string; // 규칙으로 만든 한글 제목 (고치기 칸의 안내용)
   kind: string;
   published_on: string | null;
   modified_on: string | null;
@@ -94,16 +100,19 @@ export async function getBulletin(id: string): Promise<SbDetail | null> {
   const { data, error } = await supabase
     .from("security_bulletins")
     .select(
-      "id, doc_no, url, title, kind, published_on, modified_on, products, summary, cves, max_cvss, affected, features, apars, remediation, workarounds, target_fixes, analyst_note, source, collected_at",
+      "id, doc_no, url, title, title_ko, kind, published_on, modified_on, products, summary, cves, max_cvss, affected, features, apars, remediation, workarounds, target_fixes, analyst_note, source, collected_at",
     )
     .eq("id", id)
     .maybeSingle();
   if (error) throw new Error(`보안공지 조회 실패: ${error.message}`);
   if (!data) return null;
+  const cves = (data.cves ?? []) as SbCve[];
   return {
     ...data,
+    ko_title: displayKoreanTitle({ ...data, cves }),
+    auto_ko_title: displayKoreanTitle({ ...data, cves, title_ko: null }),
     max_cvss: data.max_cvss === null ? null : Number(data.max_cvss),
-    cves: (data.cves ?? []) as SbCve[],
+    cves,
     affected: (data.affected ?? []) as SbAffected[],
   };
 }

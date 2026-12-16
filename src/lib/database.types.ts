@@ -1351,6 +1351,7 @@ export type Database = {
         Row: {
           affected: NonNullable<Json>
           analyst_note: string | null
+          title_ko: string | null
           apars: string[]
           collected_at: string
           cve_ids: string[]
@@ -1377,6 +1378,7 @@ export type Database = {
         Insert: {
           affected?: NonNullable<Json>
           analyst_note?: string | null
+          title_ko?: string | null
           apars?: string[]
           collected_at?: string
           cve_ids?: string[]
@@ -1403,6 +1405,7 @@ export type Database = {
         Update: {
           affected?: NonNullable<Json>
           analyst_note?: string | null
+          title_ko?: string | null
           apars?: string[]
           collected_at?: string
           cve_ids?: string[]

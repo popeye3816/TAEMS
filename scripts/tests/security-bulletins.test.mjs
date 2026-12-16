@@ -16,6 +16,10 @@ import {
   SB_STATUSES,
   compareVersion,
   customerStatus,
+  cvssLevel,
+  displayKoreanTitle,
+  koreanTitle,
+  titleComponent,
   filterBulletins,
   htmlToText,
   inAffected,
@@ -293,6 +297,68 @@ const run = (args, env = {}) =>
     encoding: "utf8",
     env: { ...process.env, NEXT_PUBLIC_SUPABASE_URL: "", SUPABASE_SECRET_KEY: "", ...env },
   });
+
+// ── 한글 제목·CVSS 등급 (2026-12-16 추가) ────────────────────────────────
+test("koreanTitle: 실제 공지 7건의 자동 한글 제목", () => {
+  const want = {
+    7298902: "WAS·Liberty: IBM Java SDK 여러 취약점 (2026년 10월 CPU)",
+    7300691: "Liberty: 오류 메시지 정보 노출",
+    7300748: "Liberty: JAXB XML 외부 개체 참조(XXE)",
+    7300764: "WAS·Liberty: XmlSchema 무한 재귀(서비스 거부)",
+    7300776: "Liberty: Mime4J 자원 제한 없음(서비스 거부)",
+    7300780: "WAS: 인증 없이 중요 기능 실행",
+    7300800: "WAS·Liberty: 서버 측 요청 위조(SSRF)",
+  };
+  for (const [n, t] of Object.entries(want)) assert.equal(koreanTitle(bulletin(n)), t, n);
+});
+
+test("koreanTitle: CWE 가 없거나 모르는 번호·여러 개·안내 공지·제품 없음", () => {
+  const b = (title, cwes = [], products = ["Liberty"], kind = "security") => ({ title, products, kind, cves: cwes.map((cwe) => ({ cwe })) });
+  // CWE 없음 → 제목 낱말로
+  assert.equal(koreanTitle(b("Security Bulletin: Liberty is vulnerable to denial of service due to Netty (CVE-2026-1)")), "Liberty: Netty 서비스 거부");
+  // 사전에 없는 CWE + 낱말도 없음 → 뭉뚱그려 "보안 취약점" (추측하지 않음)
+  assert.equal(koreanTitle(b("Security Bulletin: Liberty is affected by a weakness (CVE-2026-2)", ["CWE-9999: Something"])), "Liberty: 보안 취약점");
+  // CWE 종류가 2개 이상 → 여러 취약점
+  assert.equal(koreanTitle(b("Security Bulletin: Multiple vulnerabilities", ["CWE-79: x", "CWE-89: y"], ["tWAS"])), "WAS: 여러 취약점");
+  // 같은 CWE 가 여러 CVE 에 있으면 하나로 본다
+  assert.equal(koreanTitle(b("Security Bulletin: x", ["CWE-79: a", "CWE-79: a"])), "Liberty: 크로스 사이트 스크립팅(XSS)");
+  // 안내(informational) 공지
+  assert.equal(koreanTitle(b("Recommended fixes for WebSphere", [], ["tWAS"], "informational")), "WAS: 안내 공지");
+  // 제품을 못 읽었으면 머리 없이
+  assert.equal(koreanTitle(b("Security Bulletin: something (CVE-2026-3)", ["CWE-918: SSRF"], [])), "서버 측 요청 위조(SSRF)");
+  // IHS 와 제품 순서 (WAS → Liberty → IHS)
+  assert.equal(koreanTitle(b("Security Bulletin: x", ["CWE-400: y"], ["IHS", "Liberty", "tWAS"])), "WAS·Liberty·IHS: 자원 고갈(서비스 거부)");
+});
+
+test("titleComponent: 원인 구성요소 뽑기", () => {
+  assert.equal(titleComponent("Security Bulletin: Liberty is affected by X due to Apache James Mime4J (CVE-1)"), "Mime4J");
+  assert.equal(titleComponent("Security Bulletin: Vulnerability in Apache Commons FileUpload affects IBM WebSphere"), "Commons FileUpload");
+  assert.equal(titleComponent("Security Bulletin: Multiple Vulnerabilities in IBM® Java SDK affect WAS due to October 2026 CPU"), null);
+  assert.equal(titleComponent("Security Bulletin: Liberty is affected by a Server-Side Request Forgery (CVE-1)"), null);
+  assert.equal(titleComponent(""), null);
+});
+
+test("displayKoreanTitle: 사람이 고친 제목이 먼저, 빈칸·공백이면 자동 제목", () => {
+  const b = bulletin("7300691");
+  assert.equal(displayKoreanTitle({ ...b, title_ko: "Liberty restConnector 오류 메시지 정보 노출" }), "Liberty restConnector 오류 메시지 정보 노출");
+  assert.equal(displayKoreanTitle({ ...b, title_ko: "   " }), "Liberty: 오류 메시지 정보 노출");
+  assert.equal(displayKoreanTitle({ ...b, title_ko: null }), "Liberty: 오류 메시지 정보 노출");
+});
+
+test("cvssLevel: CVSS v3 등급 경계값", () => {
+  const lv = (x) => cvssLevel(x)?.label ?? null;
+  assert.deepEqual([10, 9.0, 8.9, 7.0, 6.9, 4.0, 3.9, 0.1, 0].map(lv), ["긴급", "긴급", "높음", "높음", "보통", "보통", "낮음", "낮음", "없음"]);
+  assert.equal(cvssLevel(null), null);
+  assert.equal(cvssLevel(undefined), null);
+  assert.equal(cvssLevel(Number.NaN), null);
+});
+
+test("filterBulletins: 한글 제목으로도 찾는다", () => {
+  const row = { title: "Security Bulletin: SSRF", ko_title: "WAS·Liberty: 서버 측 요청 위조(SSRF)", doc_no: "7300800", cve_ids: [], products: ["Liberty"], max_cvss: 8.7, affected_count: 0 };
+  assert.equal(filterBulletins([row], { q: "요청 위조" }).length, 1);
+  assert.equal(filterBulletins([row], { q: "역직렬화" }).length, 0);
+  assert.equal(filterBulletins([{ ...row, ko_title: undefined }], { q: "ssrf" }).length, 1); // 한글 제목이 없어도 영문으로는 찾는다
+});
 
 test("수집 스크립트: --help 는 사용법과 종료 코드 0", () => {
   const r = run(["--help"]);

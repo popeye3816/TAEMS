@@ -19,7 +19,7 @@ import { SB_PRODUCT_LABEL, SB_STATUS_LABEL, customerStatus, type SbStatus } from
 import { formatDateTime } from "@/lib/format";
 import { ContentSkeleton } from "@/components/page-header";
 import { CvssBadge, SourceBadge, StatusBadge } from "../badges";
-import { NoteForm, VerdictEditor } from "../forms";
+import { NoteForm, TitleForm, VerdictEditor } from "../forms";
 
 type Props = PageProps<"/security/[id]">;
 
@@ -57,13 +57,16 @@ async function Bulletin({ params }: Pick<Props, "params">) {
       <header className="space-y-2">
         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
           <CvssBadge score={b.max_cvss} />
-          <span className="font-mono">#{b.doc_no}</span>
+          <span className="font-mono" title="IBM 지원 문서 번호">IBM #{b.doc_no}</span>
           <span>게시 {b.published_on ?? "-"}</span>
           {b.modified_on && b.modified_on !== b.published_on && <span>수정 {b.modified_on}</span>}
           <span>{b.products.map((x) => SB_PRODUCT_LABEL[x] ?? x).join(", ")}</span>
           <span title={`수집 출처: ${b.source}`}>수집 {formatDateTime(b.collected_at)}</span>
         </div>
-        <h1 className="text-xl font-semibold text-slate-900">{b.title}</h1>
+        {/* 한글 제목(크게) + 영문 원제목(아래 작게). 한글 제목은 사람이 고친 값, 없으면 규칙으로 만든 값 */}
+        <h1 className="text-xl font-semibold text-slate-900">{b.ko_title}</h1>
+        <p className="text-sm text-slate-500" lang="en">{b.title}</p>
+        <TitleForm id={b.id} value={b.title_ko} auto={b.auto_ko_title} />
         <a href={b.url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-sm text-blue-800 hover:underline">
           IBM 원문 열기 <ExternalLink className="size-3.5" aria-hidden />
         </a>

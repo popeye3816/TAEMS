@@ -110,7 +110,7 @@ async function BulletinList({ searchParams }: Pick<Props, "searchParams">) {
             <thead className="whitespace-nowrap bg-slate-50 text-left text-xs text-slate-500">
               <tr>
                 <th className="px-3 py-2">게시일</th>
-                <th className="px-3 py-2">CVSS</th>
+                <th className="px-3 py-2" title="CVSS 위험도 점수 (0~10, 공지 안 CVE 중 가장 높은 점수)">CVSS 위험도</th>
                 <th className="px-3 py-2">공지</th>
                 <th className="px-3 py-2">제품</th>
                 <th className="px-3 py-2 text-right" title="고객사 단위: 서버 중 하나라도 해당이면 해당">해당</th>
@@ -123,11 +123,13 @@ async function BulletinList({ searchParams }: Pick<Props, "searchParams">) {
                   <td className="whitespace-nowrap px-3 py-2 tabular-nums text-slate-600">{b.published_on ?? "-"}</td>
                   <td className="px-3 py-2"><CvssBadge score={b.max_cvss} /></td>
                   <td className="px-3 py-2">
+                    {/* 한글 제목을 크게, 영문 원제목을 그 아래 작게 (원문과 대조할 수 있게 남긴다) */}
                     <Link href={`/security/${b.id}`} className="font-medium text-slate-900 hover:text-blue-800 hover:underline">
-                      {shortTitle(b.title)}
+                      {b.ko_title}
                     </Link>
+                    <div className="mt-0.5 text-xs leading-5 text-slate-400" lang="en">{shortTitle(b.title)}</div>
                     <div className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-slate-500">
-                      <span className="font-mono">#{b.doc_no}</span>
+                      <span className="font-mono" title="IBM 지원 문서 번호 (원문 주소 ibm.com/support/pages/node/번호)">IBM #{b.doc_no}</span>
                       {b.cve_ids.map((c) => <span key={c} className="font-mono">{c}</span>)}
                       {b.features.length > 0 && <span>피처 조건: {b.features.join(", ")}</span>}
                       {b.kind !== "security" && <span className="rounded bg-slate-100 px-1">안내</span>}

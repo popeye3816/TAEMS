@@ -3,12 +3,13 @@
 // 보안공지 화면의 입력 폼 (브라우저 쪽). 저장은 모두 서버 액션(actions.ts)이 하고, 권한도 거기서 다시 확인한다.
 //
 //   NoteForm        공지의 분석 메모
+//   TitleForm       공지의 한글 제목 고치기 (펼침 상자, 비우면 자동 제목)
 //   VerdictEditor   판정 한 줄 고치기 (펼침 상자) + 자동 판정으로 되돌리기
 //   ServerForm      판정용 서버 등록·수정 (켜진 피처는 messages.log 의 CWWKF0012I 줄을 그대로 붙여 넣는다)
 
 import { ActionForm, ConfirmSubmit, Field } from "@/components/action-form";
 import { SB_ACTIONS, SB_SERVER_PRODUCTS, SB_STATUSES, SB_STATUS_LABEL, SB_PRODUCT_LABEL } from "@/lib/security-bulletins";
-import { deleteServer, resetVerdict, saveNote, saveServer, saveVerdict } from "./actions";
+import { deleteServer, resetVerdict, saveKoreanTitle, saveNote, saveServer, saveVerdict } from "./actions";
 
 export function NoteForm({ id, note }: { id: string; note: string | null }) {
   return (
@@ -23,6 +24,24 @@ export function NoteForm({ id, note }: { id: string; note: string | null }) {
         aria-label="분석 메모"
       />
     </ActionForm>
+  );
+}
+
+/** 한글 제목 고치기. value = 사람이 고친 제목(없으면 빈칸), auto = 규칙으로 만든 제목(빈칸일 때 쓰이는 값) */
+export function TitleForm({ id, value, auto }: { id: string; value: string | null; auto: string }) {
+  return (
+    <details className="text-xs">
+      <summary className="cursor-pointer text-blue-800 hover:underline">한글 제목 고치기</summary>
+      <div className="mt-2 max-w-xl rounded-md border border-slate-200 bg-white p-3 shadow-sm">
+        <ActionForm action={saveKoreanTitle} keepInputs submitLabel="제목 저장">
+          <input type="hidden" name="id" value={id} />
+          <Field label="한글 제목">
+            <input name="title_ko" defaultValue={value ?? ""} maxLength={200} className="input w-full" placeholder={auto} />
+          </Field>
+          <p className="text-slate-500">비워 두고 저장하면 자동 제목을 씁니다: {auto}</p>
+        </ActionForm>
+      </div>
+    </details>
   );
 }
 
