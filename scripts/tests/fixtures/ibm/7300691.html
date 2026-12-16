@@ -1,0 +1,405 @@
+<!-- 시험용 고정 자료: IBM 공지 7300691 원문 (2026-12-16 수집, 스크립트·스타일 제거) -->
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8" />
+<meta name="Generator" content="Drupal 10 (https://www.drupal.org)" />
+<meta name="MobileOptimized" content="width" />
+<meta name="HandheldFriendly" content="true" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="dcterms.date" content="2026-12-15" />
+<meta name="dcterms.rights" content="© Copyright IBM Corp. 2026" />
+<meta name="description" content=" IBM WebSphere Application Server Liberty is affected by a Generation of Error Message Containing Sensitive Information vulnerability with the restConnector-1.0 or restConnector-2.0 enabled." />
+<meta name="geo.country" content="US" />
+<meta name="keywords" content="" />
+<meta name="robots" content="index, follow" />
+<meta name="DC.Subject" scheme="IBM_SubjectTaxonomy" content="SSEQTP" />
+<meta name="DC.Type" scheme="IBM_ContentClassTaxonomy" content="CT792" />
+<meta name="Security" content="public" />
+<meta http-equiv="x-ua-compatible" content="ie=edge" />
+<link rel="icon" href="/support/pages/core/misc/favicon.ico" type="image/vnd.microsoft.icon" />
+<link rel="canonical" href="https://www.ibm.com/support/pages/security-bulletin-ibm-websphere-application-server-liberty-affected-generation-error-message-containing-sensitive-information-cve-2026-136658" />
+<link rel="shortlink" href="https://www.ibm.com/support/pages/node/7300691" />
+<title> Security Bulletin: IBM WebSphere Application Server Liberty is affected by a Generation of Error Message Containing Sensitive Information (CVE-2026-136658)</title>
+<link rel="stylesheet" media="all" href="/support/pages/core/assets/vendor/jquery.ui/themes/base/core.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/core/assets/vendor/jquery.ui/themes/base/controlgroup.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/core/assets/vendor/jquery.ui/themes/base/checkboxradio.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/core/assets/vendor/jquery.ui/themes/base/resizable.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/core/assets/vendor/jquery.ui/themes/base/button.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/core/assets/vendor/jquery.ui/themes/base/dialog.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/core/components/progress.module.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/core/components/ajax-progress.module.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/system/components/align.module.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/system/components/fieldgroup.module.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/system/components/container-inline.module.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/system/components/clearfix.module.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/system/components/details.module.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/system/components/hidden.module.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/system/components/item-list.module.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/system/components/js.module.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/system/components/nowrap.module.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/system/components/position-container.module.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/system/components/reset-appearance.module.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/system/components/resize.module.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/system/components/system-status-counter.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/system/components/system-status-report-counters.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/system/components/system-status-report-general-info.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/system/components/tablesort.module.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/core/modules/ckeditor5/css/ckeditor5.dialog.fix.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/modules/custom/select2boxes/css/select2boxes.theme.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/core/assets/vendor/jquery.ui/themes/base/theme.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/modules/contrib/ckeditor5_plugin_pack/modules/ckeditor5_plugin_pack_indent_block/css/indent-block.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/modules/custom/custom_ckeditor5/css/cke5-www.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/modules/custom/custom_ckeditor5/css/cke5-style.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/modules/custom/feedback/css/feedback.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/modules/custom/ibm_nps_feedback/css/ibm_nps_feedback.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/modules/custom/search_result/css/search.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.5/css/select2.min.css" />
+<link rel="stylesheet" media="all" href="/support/pages/modules/custom/support_search/css/support_search.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" />
+<link rel="stylesheet" media="all" href="/support/pages/modules/custom/votingapi_widgets/css/useful.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/core/assets/vendor/normalize-css/normalize.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/core/normalize-fixes.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/base/elements.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/layout.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/action-links.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/breadcrumb.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/button.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/collapse-processed.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/container-inline.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/details.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/exposed-filters.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/field.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/form.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/icons.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/inline-form.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/item-list.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/link.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/links.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/menu.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/more-link.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/pager.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/tabledrag.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/tableselect.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/tablesort.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/tabs.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/textarea.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/ui-dialog.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/messages.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/node.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/progress.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/dialog.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/block.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/book.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/breadcrumb.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/captions.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/comments.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/contextual.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/demo-block.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/dropbutton.component.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/featured-top.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/feed-icon.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/field.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/form.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/forum.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/header.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/help.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/highlighted.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/item-list.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/list-group.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/list.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/main-content.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/menu.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/messages.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/node.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/node-preview.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/page-title.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/pager.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/panel.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/primary-menu.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/search-form.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/search-results.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/secondary-menu.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/shortcut.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/skip-link.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/sidebar.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/site-branding.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/site-footer.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/tablesort-indicator.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/tabs.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/text-formatted.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/toolbar.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/featured-bottom.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/password-suggestions.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/ui.widget.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/vertical-tabs.component.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/views.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/buttons.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/image-button.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/ui-dialog.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/colors.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/carbon/carbon-components-library.min.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="https://1.www.s81c.com/common/carbon-for-ibm-dotcom/tag/v1/latest/plex.css" />
+<link rel="stylesheet" media="all" href="https://1.www.s81c.com/common/carbon-for-ibm-dotcom/tag/v1/latest/grid.css" />
+<link rel="stylesheet" media="all" href="https://1.www.s81c.com/common/carbon-for-ibm-dotcom/tag/v1/latest/themes.css" />
+<link rel="stylesheet" media="all" href="https://1.www.s81c.com/common/v18/css/www.css" />
+<link rel="stylesheet" media="all" href="https://1.www.s81c.com/common/v18/css/syntaxhighlighter.css" />
+<link rel="stylesheet" media="all" href="https://1.www.s81c.com/common/v18/css/forms.css" />
+<link rel="stylesheet" media="all" href="https://1.www.s81c.com/common/v18/css/textcolumns.css" />
+<link rel="stylesheet" media="all" href="https://1.www.s81c.com/common/v18/css/grid-fluid.css" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/northstar/northstar.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/northstar/omnibox.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/carbon/carbon.css?tq3o6e" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/carbon/dataTables.css?tq3o6e" />
+<link rel="stylesheet" media="print" href="/support/pages/themes/ibm_carbon/css/print.css?tq3o6e" />
+</head>
+<body id="ibm-com" class="layout-no-sidebars path-node page-node-type-security-bulletin ibm-type dblue">
+  <div id="ibm-top" class="ibm-landing-page">
+    <div class="dialog-off-canvas-main-canvas" data-off-canvas-main-canvas>
+      <dds-masthead-container id="masthead-container"></dds-masthead-container>
+<div class="ibm-masthead-rightside">
+  <div class="region region-newheader">
+    <div class="openid-connect-login-form bx--row block block-openid-connect block-openid-connect-login" data-drupal-selector="openid-connect-login-form" id="block-ibm-carbon-openidconnectlogin">
+            <div class="content bx--offset-lg-2 bx--col-lg-14">
+          <form action="/support/pages/node/7300691" method="post" id="openid-connect-login-form" accept-charset="UTF-8">
+  <div><input data-drupal-selector="edit-openid-connect-client-generic-login" type="submit" id="edit-openid-connect-client-generic-login" name="generic" value="Log in with Generic" class="button js-form-submit form-submit" />
+</div><input autocomplete="off" data-drupal-selector="form-60vooli0lz-haawdqihus-labkdalxxkyadtxexohm" type="hidden" name="form_build_id" value="form-_60Vooli0Lz_HaAWDqIhuS_LabKDalxxKYaDtxExohM" />
+<input data-drupal-selector="edit-openid-connect-login-form" type="hidden" name="form_id" value="openid_connect_login_form" />
+</form>
+    </div>
+  </div>
+  </div>
+</div>
+<div id="ibm-content-wrapper">
+<header role="banner" aria-labelledby="ibm-pagetitle-h1">
+</header>
+<main role="main" aria-labelledby="ibm-pagetitle-h1">
+  <div id="ibm-pcon">
+    <div id="ibm-content">
+      <div id="ibm-content-body">
+        <div id="ibm-content-main">
+                                <div class="bx--grid--full-width" id="ibm-drupal-leadspace">
+	<div class="bx--row">
+    	<div class="bx--offset-lg-2 bx--col-lg-14">
+			<dds-leadspace-block id="leadspace-block" >
+				<dds-leadspace-block-heading><a href="https://www.ibm.com/mysupport/" target="_blank">IBM Support</a></dds-leadspace-block-heading>
+				<dds-leadspace-block-content>
+					<div id="search-header-wrapper" style="display: block;">
+						<div id="search-header-small">
+							<div class="bx--form-item">
+								<div data-search="" role="search" class="bx--search bx--search--sm">
+									<div id="spng-omnibox">
+										<form class="ibm-row-form ibm-home-search ibm" enctype="multipart/form-data" id="spng-search" ng-submit="omniType()">
+											<input id="spng-search-query" class="bx--search-input" name="text" size="40" type="search" autocomplete="off" placeholder="Search support or find a product">
+											<a title="Search" aria-label="Search" href="#" tabindex="-1" id="spng-search-button" ng-click="omniButton()" class="ibm-search-link common-search-link"></a>
+											<div id="spng-search-typeahead-wrapper" style="display:none" class="search-results-wrapper">
+												<div id="spng-search-typeahead" class="common-search-results">
+													<div id="spng-spinner" style="display:none">
+														<h2 class="ibm-h2"><span class="ibm-spinner">&nbsp;</span></h2>
+													</div>
+													<div id="sp-no-results" style="display:none">
+														<div class="results">
+															<p>No results were found for your search query.</p>
+															<div class="ibm-rule"><hr></div>
+															<h5 class="ibm-h5"><strong>Tips</strong></h5>
+															<p>To return expected results, you can:</p>
+															<ul>
+																<li><strong>Reduce the number of search terms.</strong> Each term you use focuses the search further.</li>
+																<li><strong>Check your spelling.</strong> A single misspelled or incorrectly typed term can change your result.</li>
+																<li><strong>Try substituting synonyms for your original terms.</strong> For example, instead of searching for "java classes", try "java training"</li>
+																<li><strong>Did you search for an IBM acquired or sold product ?</strong> If so, follow the appropriate link below to find the content you need.</li>
+															</ul>
+														</div>
+													</div>
+													<div id="sp-doc-failure" style="display:none">
+														<div class="category">Our apologies</div>
+														<div class="results">
+															<p>Search results are not available at this time. Please try again later or use one of the other support options on this page.</p>
+														</div>
+													</div>
+													<div id="sp-prev-products" class="result_section"></div>
+													<div id="sp-wd-results" class="result_section"></div>
+													<div id="sp-prod-results" class="result_section"></div>
+													<div id="sp-doc-results" class="result_section"></div>
+												</div>
+											</div>
+										</form>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+				</dds-leadspace-block-content>
+			</dds-leadspace-block>
+		</div>
+	</div>
+</div>          
+                                      <div id='ibm-drupal-page-content' class='bx--grid--full-width'>
+                    <div class="region region-content">
+    <div data-drupal-messages-fallback class="hidden"></div><div id="block-ibm-carbon-page-title" class="bx--row block block-core block-page-title-block">
+            <div class="content bx--offset-lg-2 bx--col-md-6 bx--col-lg-10">
+  <h1 class="ibm-h3 ibm-padding-bottom-1 ibm-northstart-content-page-title ibm-textcolor-gray-80 page-title"><span class="field field--name-title field--type-string field--label-hidden"> Security Bulletin: IBM WebSphere Application Server Liberty is affected by a Generation of Error Message Containing Sensitive Information (CVE-2026-136658)</span>
+</h1>
+    </div>
+  </div><div id="block-ibm-carbon-content" class="bx--row block block-system block-system-main-block">
+            <div class="content bx--offset-lg-2 bx--col-lg-14">
+<article data-history-node-id="7300691" class="node node--type-security-bulletin node--view-mode-full clearfix">
+  <header>
+                </header>
+  <div class="node__content clearfix">
+    <div class="bx--grid--full-width bx--no-gutter">
+      <div class="bx--row">
+      <div class="bx--col-md-6 bx--col-lg-12">
+        <div id="com.dblue.docview.body.content" class="">
+        <div class="ibm-card__content">
+        <div class="ibm-container ibm-alternate">
+                  <h3 class="ibm-h4 ibm-bold ibm-northstart-product-documentation-title">Security Bulletin</h3>
+                  <div class="ibm-container-body">
+          <br>
+  <div class="field field--name-field-summary field--type-string-long field--label-above">
+        <h2 class="ibm-h4 ibm-bold ibm-northstart-documentation-information-label">Summary</h2>
+                    <p class="ibm-northstart-documentation-information-data"> IBM WebSphere Application Server Liberty is affected by a Generation of Error Message Containing Sensitive Information vulnerability with the restConnector-1.0 or restConnector-2.0 enabled.</p>
+          </div>
+  <div class="clearfix text-formatted field field--name-field-vulnerability-details field--type-text-long field--label-above">
+        <h2 class="ibm-h4 ibm-bold ibm-northstart-documentation-information-label">Vulnerability Details</h2>
+                    <p class="ibm-northstart-documentation-information-data"> <b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-136658" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-136658</a><br /><b> DESCRIPTION:   </b>WebSphere Application Server - Liberty could allow a remote authenticated attacker to obtain sensitive information due to generation of error message containing sensitive information.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/209.html" target="_blank" rel="noopener noreferrer nofollow">CWE-209: Generation of Error Message Containing Sensitive Information</a><br /><b>CVSS Source:   </b>IBM<br /><b>CVSS Base score:   </b>7.7<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N)</p>
+          </div>
+  <div class="clearfix text-formatted field field--name-field-affected-products field--type-text-long field--label-above">
+        <h2 class="ibm-h4 ibm-bold ibm-northstart-documentation-information-label">Affected Products and Versions</h2>
+                    <p class="ibm-northstart-documentation-information-data"> <table border="1"><tbody><tr><td>Affected Product(s)</td><td>Version(s)</td></tr><tr><td>WebSphere Application Server - Liberty</td><td><span id="section_tab.e98408fcdb6473c0abce4b8b0b9619fc"><span id="section-e98408fcdb6473c0abce4b8b0b9619fc"><span id="sys_readonly.sn_vul_security_bulletin.u_remediation_fixes">17.0.0.3 - 26.0.0.11 </span></span></span></td></tr></tbody></table></p>
+          </div>
+  <div class="clearfix text-formatted field field--name-field-remediation-fixes field--type-text-long field--label-above">
+        <h2 class="ibm-h4 ibm-bold ibm-northstart-documentation-information-label">Remediation/Fixes</h2>
+                    <p class="ibm-northstart-documentation-information-data"> <p><span id="section_tab.e98408fcdb6473c0abce4b8b0b9619fc"><span id="section-e98408fcdb6473c0abce4b8b0b9619fc"><span id="sys_readonly.sn_vul_security_bulletin.u_remediation_fixes"><span id="section_tab.e98408fcdb6473c0abce4b8b0b9619fc"><span id="sys_readonly.sn_vul_security_bulletin.u_remediation_fixes">IBM strongly recommends addressing the vulnerability now by applying a currently available interim fix or fix pack that contains the fix for APAR DT508623. To determine if a feature is enabled for IBM WebSphere Application Server Liberty, refer to <a title="How to determine if Liberty is using a specific feature" href="https://www.ibm.com/support/pages/node/6553910" rel="nofollow"><span style="color: #0000ff;">How to determine if Liberty is using a specific feature</span></a>. <br /><br /><strong>For IBM WebSphere Application Server Liberty 17.0.0.3 - 26.0.0.11 using the restConnector-1.0 or restConnector-2.0 feature(s): </strong><br />· Upgrade to minimal fix pack levels as required by the interim fix and then apply the Interim Fix that resolves <a href="https://www.ibm.com/support/pages/node/7292198" rel="nofollow">DT508623</a><span style="color: #236fa1;"> </span><br />--OR--<br />· Apply Liberty Fix Pack 27.0.0.1 or later (targeted availability 1Q2027). <br /><br />Additional interim fixes may be available and linked off the interim fix download page.</span></span></span></span></span></p></p>
+          </div>
+  <div class="clearfix text-formatted field field--name-field-workarounds-and-mitigation field--type-text-long field--label-above">
+        <h2 class="ibm-h4 ibm-bold ibm-northstart-documentation-information-label">Workarounds and Mitigations</h2>
+                    <p class="ibm-northstart-documentation-information-data"> <p>None</p></p>
+          </div>
+  <div class="clearfix text-formatted field field--name-field-bluemix-false-extra field--type-text-long field--label-above">
+        <h2 class="ibm-h4 ibm-bold ibm-northstart-documentation-information-label">Get Notified about Future Security Bulletins</h2>
+                    <p class="ibm-northstart-documentation-information-data"><p class="ibm-information-link ibm-icon-nolink ibm-inlinelink">Subscribe to <a href="https://www.ibm.com/support/pages/node/718119">My Notifications</a> to be notified of important product support alerts like this.</p>
+</p>
+          </div>
+                                          <div class="ibm-references-title">
+                <h3 class="ibm-h4 ibm-bold ibm-northstart-product-documentation-title">References</h2>
+            </div>
+                                <div class="ibm-references-content">
+            <p><a class="ibm-external-link ibm-inlinelink ibm-icon-after" href="http://www.first.org/cvss/user-guide" title="Link resides outside of ibm.com">Complete CVSS v3 Guide</a><br />
+<a class="ibm-external-link ibm-inlinelink ibm-icon-after" href="http://www.first.org/cvss/calculator/3.0" title="Link resides outside of ibm.com">On-line Calculator v3</a></p>
+            </div>
+                                <div id="ibm-special-format">
+            Off
+            </div>
+            <div class="clearfix text-formatted field field--name-field-reference field--type-text-long field--label-hidden field__item"> <p><span id="section_tab.e98408fcdb6473c0abce4b8b0b9619fc"><span id="section-e98408fcdb6473c0abce4b8b0b9619fc"><span id="sys_readonly.sn_vul_security_bulletin.u_remediation_fixes">To determine if a feature is enabled for IBM WebSphere Application Server Liberty, refer to <a title="How to determine if Liberty is using a specific feature" href="https://www.ibm.com/support/pages/node/6553910" rel="nofollow"><span style="color: #0000ff;">How to determine if Liberty is using a specific feature</span></a>.  </span></span></span></p></div>
+  <div class="clearfix text-formatted field field--name-field-related-information-extra field--type-text-long field--label-above">
+        <h2 class="ibm-h4 ibm-bold ibm-northstart-documentation-information-label">Related Information</h2>
+                    <p class="ibm-northstart-documentation-information-data"><p><a href="http://www.ibm.com/security/secure-engineering/bulletins.html">IBM Secure Engineering Web Portal</a><br />
+<a href="http://www.ibm.com/blogs/psirt">IBM Product Security Incident Response Blog</a></p>
+</p>
+          </div>
+            <div class="clearfix text-formatted field field--name-field-related-information field--type-text-long field--label-hidden field__item"> </div>
+  <div class="field field--name-field-acknowlegement field--type-string-long field--label-above">
+        <h2 class="ibm-h4 ibm-bold ibm-northstart-documentation-information-label">Acknowledgement</h2>
+                    <p class="ibm-northstart-documentation-information-data"> </p>
+          </div>
+                              <div id="field-download-package-title"></div>
+  <div class="field field--name-field-change-history field--type-string-long field--label-above">
+        <h2 class="ibm-h4 ibm-bold ibm-northstart-documentation-information-label">Change History</h2>
+                    <p class="ibm-northstart-documentation-information-data"> 15 Dec 2026: Initial Publication</p>
+          </div>
+                    <div class="field_cvss_score">
+          <p>*The CVSS Environment Score is customer environment specific and will ultimately impact the Overall CVSS Score. Customers can evaluate the impact of this vulnerability in their environments by accessing the links in the Reference section of this Security Bulletin.</p>
+          </div>
+  <div class="clearfix text-formatted field field--name-field-disclaimer field--type-text-long field--label-above">
+        <h2 class="ibm-h4 ibm-bold ibm-northstart-documentation-information-label">Disclaimer</h2>
+                    <p class="ibm-northstart-documentation-information-data"><p>According to the Forum of Incident Response and Security Teams (FIRST), the Common Vulnerability Scoring System (CVSS) is an "industry open standard designed to convey vulnerability severity and help to determine urgency and priority of response." IBM PROVIDES THE CVSS SCORES ""AS IS"" WITHOUT WARRANTY OF ANY KIND, INCLUDING THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE. CUSTOMERS ARE RESPONSIBLE FOR ASSESSING THE IMPACT OF ANY ACTUAL OR POTENTIAL SECURITY VULNERABILITY. In addition to other efforts to address potential vulnerabilities, IBM periodically updates the record of components contained in our product offerings. As part of that effort, if IBM identifies previously unidentified packages in a product/service inventory, we address relevant vulnerabilities regardless of CVE date. Inclusion of an older CVEID does not demonstrate that the referenced product has been used by IBM since that date, nor that IBM was aware of a vulnerability as of that date. We are making clients aware of relevant vulnerabilities as we become aware of them. "Affected Products and Versions" referenced in IBM Security Bulletins are intended to be only products and versions that are supported by IBM and have not passed their end-of-support or warranty date. Thus, failure to reference unsupported or extended-support products and versions in this Security Bulletin does not constitute a determination by IBM that they are unaffected by the vulnerability. Reference to one or more unsupported versions in this Security Bulletin shall not create an obligation for IBM to provide fixes for any unsupported or extended-support products or versions.</p>
+</p>
+          </div>
+  <div class="field field--name-field-document-location field--type-list-string field--label-above">
+        <h2 class="ibm-h4 ibm-bold ibm-northstart-documentation-information-label">Document Location</h2>
+          <div class="field__items">
+                    <p class="ibm-northstart-documentation-information-data">Worldwide</p>
+              </div>
+      </div>
+                    <p></p>
+                              <div id="taxonomy-table-list"></div>
+          <div class="field--taxonomy" id="taxonomy-source">
+          [{&quot;Business Unit&quot;:{&quot;code&quot;:&quot;BU048&quot;,&quot;label&quot;:&quot;IBM Software&quot;},&quot;Product&quot;:{&quot;code&quot;:&quot;SSEQTP&quot;,&quot;label&quot;:&quot;WebSphere Application Server&quot;},&quot;Component&quot;:&quot;Liberty&quot;,&quot;Platform&quot;:[{&quot;code&quot;:&quot;PF002&quot;,&quot;label&quot;:&quot;AIX&quot;},{&quot;code&quot;:&quot;PF012&quot;,&quot;label&quot;:&quot;IBM i&quot;},{&quot;code&quot;:&quot;PF016&quot;,&quot;label&quot;:&quot;Linux&quot;},{&quot;code&quot;:&quot;PF033&quot;,&quot;label&quot;:&quot;Windows&quot;},{&quot;code&quot;:&quot;PF035&quot;,&quot;label&quot;:&quot;z\/OS&quot;},{&quot;code&quot;:&quot;PF017&quot;,&quot;label&quot;:&quot;Mac OS&quot;}],&quot;Version&quot;:&quot;Liberty&quot;,&quot;Edition&quot;:&quot;Liberty&quot;,&quot;Line of Business&quot;:{&quot;code&quot;:&quot;LOB77&quot;,&quot;label&quot;:&quot;Automation Platform&quot;}}]
+          </div>
+        </div>
+        </div>
+        </div>
+      </div>
+     </div>
+      <div class="bx--col-md-2 bx--col-lg-4">
+        <div id="ibm-document-information" class="ibm-card">
+            <div class="ibm-card__content">
+              <div class="like_dislike">
+  <div class="field field--name-field-was-this-topic-helpful field--type-voting-api-field field--label-above">
+        <h2 class="ibm-h4 ibm-bold ibm-northstart-documentation-information-label">Was this topic helpful?</h2>
+                    <p class="ibm-northstart-documentation-information-data"><div class="votingapi-widgets useful"><form class="node-security-bulletin-7300691-vote-field-was-this-topic-helpful__vote-vote-votingapi-useful-form vote-form" id="vote-form" data-drupal-selector="node-security-bulletin-7300691-vote-field-was-this-topic-helpful-vote-vote-votingapi-useful-form" action="/support/pages/node/7300691" method="post" accept-charset="UTF-8">
+  <div class="js-form-item form-item js-form-type-select form-type-select js-form-item-value form-item-value form-no-label">
+        <select autocomplete="off" data-result-value="-1" data-vote-value="-1" data-style="default" data-show-own-vote="false" data-drupal-selector="edit-value" id="edit-value" name="value" class="form-select select2-widget" data-jquery-once-autocomplete="true" data-select2-autocomplete-list-widget="true" search-pagesize="10"><option value="-1">Not useful</option><option value="1">Useful</option></select>
+        </div>
+<input autocomplete="off" data-drupal-selector="form-7jraii1hah9uecxftvtkpriof4t2xs9qruh9fgrijni" type="hidden" name="form_build_id" value="form-7JraiI1HAH9UeCXfTVTKPriOF4T2Xs9QRUh9fgRIJnI" />
+<input data-drupal-selector="edit-node-security-bulletin-7300691-vote-field-was-this-topic-helpful-vote-vote-votingapi-useful-form" type="hidden" name="form_id" value="node_security_bulletin_7300691_vote_field_was_this_topic_helpful__vote_vote_votingapi_useful_form" />
+<input data-drupal-selector="edit-submit" type="submit" id="edit-submit--2" name="op" value="Save" class="button button--primary js-form-submit form-submit" />
+</form>
+</div>
+</p>
+          </div>
+              </div>
+            <h3 class="ibm-h4 ibm-northstart-documentation-information-title">Document Information</h3>
+            <div id="taxonomy-items">
+            </div>
+                        <p>
+            <strong>Modified date:</strong>
+            <br>
+            15 December 2026
+            </p>
+                                      <p>
+                <strong>Initial Publish date:</strong><br>
+                15 December 2026
+              </p>
+                        <div class='content-field_uid'>
+  <div class="field field--name-field-uid field--type-string field--label-above">
+        <h2 class="ibm-h4 ibm-bold ibm-northstart-documentation-information-label">UID</h2>
+                    <p class="ibm-northstart-documentation-information-data">ibm17300691</p>
+          </div>
+</div>
+          </div>
+        </div>
+      </div>
+    </div>
+   </div>
+  </div>
+</article>
+    </div>
+  </div><div id="block-pagefeedbackmodal" class="bx--row block block-feedback block-page-feedback-modal">
+            <div class="content bx--offset-lg-2 bx--col-lg-14">
+          <p><a id="ibm-drupal-feedback" class="button button-action button--primary button--small use-ajax" data-dialog-options="{&quot;width&quot;:670,&quot;dialogClass&quot;: &quot;modal-container&quot;}" data-dialog-type="modal" href="javascript:void(0);">Page Feedback</a></p>
+    </div>
+  </div>
+  </div>
+                </div>
+                              </div>
+      </div>
+    </div>
+  </div>
+</main>
+  <div id="ibm-contact-module" class="drupal-feedback">
+	<h2 class="ibm-bold">Share your feedback</h2>
+	<h3 class="ibm-bold">Need support?</h3>
+	<ul class="ibm-live-assistance-list">
+		<li><a class="ibm-requestquote-link" href="javascript:void(0)">Submit feedback to IBM Support</a></li>
+		<li><p class="ibm-icon-nolink ibm-phone-link">1-800-IBM-7378 (<strong>USA</strong>)</p></li>
+		<li><a class="ibm-arrow-forward-link" href="//www.ibm.com/planetwide/index.html#region">Directory of worldwide contacts</a></li>
+	</ul>
+</div>
+  <dds-footer-container size="micro"></dds-footer-container>
+</div>
+  </div>
+  </div>
+<link rel="stylesheet" type="text/css"  href="/PR2O8j3pzwtki11G9SnoHEow3Wk/bX/eDx0d1x7bw/agtEH2k1/LmNX"><div id="sec-overlay" style="display:none;"><div id="sec-container"></div></div></body>
+</html>

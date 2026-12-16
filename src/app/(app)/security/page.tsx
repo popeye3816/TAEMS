@@ -1,0 +1,176 @@
+// 보안공지 목록 화면 (/security)
+//
+// 무엇을 하는 화면인가
+//   IBM 보안 공지(매일 자동 수집)를 최신 게시일부터 보여 주고, 공지마다 "해당 고객사 수 · 미확인 고객사 수"를 붙인다.
+//   위 조건으로 거른다: 검색(제목·문서 번호·CVE), 제품, CVSS 7 이상·9 이상, 해당 고객사 있는 것만.
+//   조건은 주소(/security?product=…&cvss=…&affected=1)에 담겨 즐겨찾기·공유가 된다. 주소 규칙은 sbHref.
+// 데이터는 수집 스크립트(scripts/import/bulletins-collect.mjs)로만 들어가고 이 화면은 읽기만 한다.
+
+import { Suspense } from "react";
+import Link from "next/link";
+import clsx from "clsx";
+import { Server, X } from "lucide-react";
+import { requireRole } from "@/lib/auth";
+import { pathRoles } from "@/lib/roles";
+import { listBulletins } from "@/lib/security-db";
+import { SB_CVSS_STEPS, SB_PRODUCT_LABEL, filterBulletins, sbHref, type SbQuery } from "@/lib/security-bulletins";
+import { oneOf } from "@/lib/kb-fields";
+import { ContentSkeleton, PageHeader } from "@/components/page-header";
+import { CvssBadge } from "./badges";
+
+type Props = PageProps<"/security">;
+
+export default function SecurityPage({ searchParams }: Props) {
+  return (
+    <>
+      <PageHeader
+        title="보안공지"
+        description="IBM 보안 공지를 매일 자동으로 모아 분석하고, 고객사별 해당 여부를 판정합니다. 근거가 없는 곳은 '미확인'으로 둡니다."
+        actions={
+          <Link href="/security/servers" className="btn-secondary inline-flex items-center gap-1">
+            <Server className="size-4" aria-hidden /> 판정용 서버
+          </Link>
+        }
+      />
+      <Suspense fallback={<ContentSkeleton />}>
+        <BulletinList searchParams={searchParams} />
+      </Suspense>
+    </>
+  );
+}
+
+/** 주소의 값 하나. 같은 이름이 여러 번 오거나 빈 값이면 없는 것으로 본다 */
+const p = (v: string | string[] | undefined) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+// 제품 필터. Java SDK 공지는 영향 제품이 WAS 로 나오므로(예: 7298902) 따로 두지 않고 검색어 "Java" 로 찾는다
+const PRODUCTS = ["Liberty", "tWAS", "IHS"] as const;
+
+async function BulletinList({ searchParams }: Pick<Props, "searchParams">) {
+  await requireRole(pathRoles("/security"));
+  const sp = await searchParams;
+  // 주소창의 값은 목록에 있는 것만 받는다 (이상한 값이 걸러지지 않은 채 조건으로 가지 않게)
+  const query: SbQuery = {
+    q: p(sp.q)?.slice(0, 100),
+    product: oneOf(PRODUCTS, p(sp.product)),
+    cvss: oneOf(SB_CVSS_STEPS, p(sp.cvss)),
+    affected: p(sp.affected) === "1" ? "1" : undefined,
+  };
+  const all = await listBulletins();
+  if (all.length === 0) {
+    return (
+      <p className="card p-8 text-center text-sm text-slate-500">
+        아직 수집된 보안공지가 없습니다. 매일 자동 수집(작업 스케줄러 TaemsSecurityBulletinDaily)이 돌았는지, 운영가이드 15절을 확인하세요.
+      </p>
+    );
+  }
+  const list = filterBulletins(all, query);
+  const label = "flex flex-col gap-1 text-xs text-slate-600";
+
+  return (
+    <div className="space-y-4">
+      <form className="card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5" action="/security">
+        <label className={clsx(label, "lg:col-span-2")}>
+          검색 (제목·문서 번호·CVE)
+          <input name="q" defaultValue={query.q} placeholder="예: restConnector, CVE-2026-136658, 7300691, Java" className="input" />
+        </label>
+        <label className={label}>
+          제품
+          <select name="product" defaultValue={query.product ?? ""} className="input">
+            <option value="">전체</option>
+            {PRODUCTS.map((pr) => <option key={pr} value={pr}>{SB_PRODUCT_LABEL[pr]}</option>)}
+          </select>
+        </label>
+        <label className={label}>
+          CVSS 점수
+          <select name="cvss" defaultValue={query.cvss ?? ""} className="input">
+            <option value="">전체</option>
+            <option value="7">7.0 이상 (높음)</option>
+            <option value="9">9.0 이상 (긴급)</option>
+          </select>
+        </label>
+        <div className="flex flex-col justify-end gap-2">
+          <label className="inline-flex items-center gap-2 text-sm text-slate-700">
+            <input type="checkbox" name="affected" value="1" defaultChecked={query.affected === "1"} /> 해당 고객사 있는 것만
+          </label>
+          <button type="submit" className="btn-primary">보기</button>
+        </div>
+      </form>
+
+      <ActiveFilters query={query} />
+
+      <p className="text-sm text-slate-500">
+        공지 <strong className="text-slate-800">{list.length}건</strong>
+        {list.length !== all.length && <span> (전체 {all.length}건)</span>}
+      </p>
+
+      {list.length === 0 ? (
+        <p className="card p-8 text-center text-sm text-slate-500">조건에 맞는 공지가 없습니다. 조건을 줄여 보세요.</p>
+      ) : (
+        <div className="card overflow-x-auto">
+          <table className="w-full min-w-[720px] text-sm">
+            <thead className="whitespace-nowrap bg-slate-50 text-left text-xs text-slate-500">
+              <tr>
+                <th className="px-3 py-2">게시일</th>
+                <th className="px-3 py-2">CVSS</th>
+                <th className="px-3 py-2">공지</th>
+                <th className="px-3 py-2">제품</th>
+                <th className="px-3 py-2 text-right" title="고객사 단위: 서버 중 하나라도 해당이면 해당">해당</th>
+                <th className="px-3 py-2 text-right" title="판정할 근거(버전·켜진 피처)가 없는 고객사">미확인</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {list.map((b) => (
+                <tr key={b.id} className="align-top hover:bg-slate-50">
+                  <td className="whitespace-nowrap px-3 py-2 tabular-nums text-slate-600">{b.published_on ?? "-"}</td>
+                  <td className="px-3 py-2"><CvssBadge score={b.max_cvss} /></td>
+                  <td className="px-3 py-2">
+                    <Link href={`/security/${b.id}`} className="font-medium text-slate-900 hover:text-blue-800 hover:underline">
+                      {shortTitle(b.title)}
+                    </Link>
+                    <div className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-slate-500">
+                      <span className="font-mono">#{b.doc_no}</span>
+                      {b.cve_ids.map((c) => <span key={c} className="font-mono">{c}</span>)}
+                      {b.features.length > 0 && <span>피처 조건: {b.features.join(", ")}</span>}
+                      {b.kind !== "security" && <span className="rounded bg-slate-100 px-1">안내</span>}
+                    </div>
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-2 text-xs text-slate-700">{b.products.map((x) => SB_PRODUCT_LABEL[x] ?? x).join(", ") || "-"}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">
+                    <span className={clsx(b.affected_count > 0 ? "font-semibold text-red-700" : "text-slate-400")}>{b.affected_count}</span>
+                  </td>
+                  <td className="px-3 py-2 text-right tabular-nums">
+                    <span className={clsx(b.unknown_count > 0 ? "text-amber-700" : "text-slate-400")}>{b.unknown_count}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** "Security Bulletin: " 머리를 떼고 보여 준다 (모든 공지 제목이 같은 머리로 시작해 목록에서 읽기 어려워서) */
+function shortTitle(t: string) {
+  return t.replace(/^Security Bulletin:\s*/i, "");
+}
+
+/** 걸려 있는 조건을 이름표로 보여 주고 하나씩 뗄 수 있게 한다 */
+function ActiveFilters({ query }: { query: SbQuery }) {
+  const chips: [string, string][] = [];
+  if (query.q) chips.push([`검색: ${query.q}`, sbHref(query, { q: undefined })]);
+  if (query.product) chips.push([SB_PRODUCT_LABEL[query.product] ?? query.product, sbHref(query, { product: undefined })]);
+  if (query.cvss) chips.push([`CVSS ${query.cvss}.0 이상`, sbHref(query, { cvss: undefined })]);
+  if (query.affected) chips.push(["해당 고객사 있음", sbHref(query, { affected: undefined })]);
+  if (chips.length === 0) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs">
+      {chips.map(([label, href]) => (
+        <Link key={label} href={href} className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-slate-700 hover:border-slate-400" aria-label={`${label} 조건 빼기`}>
+          {label} <X className="size-3" aria-hidden />
+        </Link>
+      ))}
+      <Link href="/security" className="text-blue-800 hover:underline">조건 모두 지우기</Link>
+    </div>
+  );
+}

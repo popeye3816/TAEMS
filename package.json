@@ -29,6 +29,8 @@
     "test:kbmd": "node --test scripts/tests/kb-markdown.test.mjs",
     "test:customer": "node --test scripts/tests/customer-contract.test.mjs",
     "test:releases": "node --test scripts/tests/release-notes.test.mjs",
+    "test:security": "node --test scripts/tests/security-bulletins.test.mjs",
+    "import:bulletins": "node --env-file=.env.development.local scripts/import/bulletins-collect.mjs",
     "backup": "node --env-file=.env.local scripts/backup.mjs"
   },
   "dependencies": {

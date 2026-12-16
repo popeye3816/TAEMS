@@ -17,6 +17,7 @@ export type NavIcon =
   | "schedule"
   | "issues"
   | "kb"
+  | "security"
   | "workload"
   | "reports"
   | "users";
@@ -35,6 +36,8 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/schedule", label: "월별 일정", icon: "schedule", roles: ["admin", "engineer"] },
   { href: "/issues", label: "이슈", icon: "issues", roles: ["admin", "engineer"] },
   { href: "/kb", label: "지식베이스", icon: "kb", roles: ["admin", "engineer"] },
+  // 보안공지: IBM 보안 공지 자동 수집·고객사별 해당 여부 (2026-12-16). 공지 적재는 scripts/import/bulletins-collect.mjs
+  { href: "/security", label: "보안공지", icon: "security", roles: ["admin", "engineer"] },
   { href: "/reports", label: "점검결과서", icon: "reports", roles: ["admin", "engineer", "sales"] },
   { href: "/workload", label: "업무량", icon: "workload", roles: ["admin"] },
   { href: "/admin/users", label: "사용자 관리", icon: "users", roles: ["admin"] },

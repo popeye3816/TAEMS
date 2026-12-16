@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   LifeBuoy,
   Scale,
+  ShieldAlert,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -22,6 +23,7 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   schedule: CalendarDays,
   issues: LifeBuoy,
   kb: BookOpen,
+  security: ShieldAlert,
   workload: Scale,
   reports: FileCheck2,
   users: Users,

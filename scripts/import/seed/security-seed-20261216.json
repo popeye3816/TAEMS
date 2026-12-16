@@ -1,0 +1,54 @@
+{
+  "_설명": "보안공지 첫 데이터 (2026-12-16). 공지 6건은 bulletins-collect.mjs 로 원문에서 수집하고, 이 파일은 사람이 분석한 것만 담는다: 분석 메모, 국회도서관 판정용 서버, 사람 판정. 근거는 2026-12-16 다른 세션의 원문 분석과 국회도서관 랩 확인. 피처 목록은 운영 서버 것을 받지 않았으므로 비워 둔다(= 미확인).",
+  "notes": {
+    "7300691": "iFix DT508623 은 26.0.0.6 · 26.0.0.9 · 26.0.0.11 용만 있다 (2026-12-16 확인). 그 밖의 버전은 먼저 이 중 하나로 올린 뒤 iFix 를 적용한다. collectiveMember-1.0 이 restConnector-2.0 을, adminCenter-1.0 이 restConnector-1.0 을 자동으로 켜므로 server.xml 에 적지 않았어도 해당될 수 있다 — messages.log 의 CWWKF0012I 로 확인. 우회책 없음, 근본 해결 Liberty 27.0.0.1 (1Q2027 예정).",
+    "7300800": "Liberty 는 sipServlet-1.1 을 켠 서버만 해당 (DT508963). tWAS 8.5·9.0 은 버전으로 판정 (DT508966). 우회책 없음. 근본 해결 Liberty 27.0.0.1, tWAS 9.0.5.30 · 8.5.5.32 (모두 1Q2027 예정).",
+    "7300776": "Mime4J 서비스 거부. restfulWS-3.0 / 3.1 / 4.0 을 켠 Liberty 만 해당 (DT507377). 우회책 없음, 근본 해결 27.0.0.1 (1Q2027 예정).",
+    "7300764": "XmlSchema 서비스 거부. Liberty 는 jaxws-2.2 / xmlWS-3.0 / xmlWS-4.0 을 켠 서버만 (DT506121), tWAS 8.5·9.0 은 버전으로 (DT506428). 우회책 없음.",
+    "7300780": "tWAS 8.5·9.0 전용 (Liberty 해당 없음). 인증 없이 파일 삭제 — CVSS 9.1. iFix DT508542 적용 뒤 수동 작업이 따로 있다 (APAR 문서 참고). 우회책 없음, 근본 해결 9.0.5.30 · 8.5.5.32 (1Q2027 예정).",
+    "7300748": "JAXB XXE. jaxb-2.2 / xmlBinding-3.0 / xmlBinding-4.0 을 켠 Liberty 만 해당 (DT507490). 우회책 없음."
+  },
+  "customers": [
+    {
+      "name": "국회도서관",
+      "servers": [
+        { "server_name": "dlibwas", "product": "Liberty", "version": "26.0.0.10", "edition": "ND", "note": "jar 설치, Collective 멤버" },
+        { "server_name": "dlms", "product": "Liberty", "version": "26.0.0.10", "edition": "ND", "note": "jar 설치, Collective 멤버" },
+        { "server_name": "law", "product": "Liberty", "version": "26.0.0.10", "edition": "ND", "note": "jar 설치, Collective 멤버" },
+        { "server_name": "homeadmin", "product": "Liberty", "version": "26.0.0.10", "edition": "ND", "note": "jar 설치, Collective 멤버" },
+        { "server_name": "lawadmin", "product": "Liberty", "version": "26.0.0.10", "edition": "ND", "note": "jar 설치, Collective 멤버" }
+      ],
+      "verdicts": [
+        {
+          "doc_no": "7300691",
+          "servers": ["dlibwas", "dlms", "law", "homeadmin", "lawadmin"],
+          "status": "affected",
+          "reason": "server.xml 에 restConnector 를 적지 않았어도 collectiveMember-1.0 이 restConnector-2.0 을 자동으로 켠다. 국회도서관 Liberty 는 모두 Collective 멤버 (랩 messages.log 의 CWWKF0012I 로 확인, 2026-12-16).",
+          "how_to_check": "26.0.0.10 용 iFix 는 없다 → 26.0.0.11 로 올린 뒤 DT508623 적용. 적용 절차서: 국회도서관 작업계획서 폴더의 DT508623 절차서.",
+          "action_status": "미조치"
+        },
+        {
+          "doc_no": "7300776",
+          "servers": ["dlibwas"],
+          "status": "not_affected",
+          "reason": "랩에서 운영과 같은 피처 조합으로 확인 — restfulWS-3.0/3.1/4.0 이 켜지지 않음 (2026-12-16).",
+          "how_to_check": "피처 구성이 바뀌면 운영 messages.log 의 CWWKF0012I 로 다시 확인"
+        },
+        {
+          "doc_no": "7300764",
+          "servers": ["dlibwas"],
+          "status": "not_affected",
+          "reason": "랩에서 운영과 같은 피처 조합으로 확인 — jaxws-2.2 / xmlWS-3.0 / xmlWS-4.0 이 켜지지 않음 (2026-12-16).",
+          "how_to_check": "피처 구성이 바뀌면 운영 messages.log 의 CWWKF0012I 로 다시 확인"
+        },
+        {
+          "doc_no": "7300748",
+          "servers": ["dlibwas"],
+          "status": "not_affected",
+          "reason": "랩에서 운영과 같은 피처 조합으로 확인 — jaxb-2.2 / xmlBinding-3.0 / xmlBinding-4.0 이 켜지지 않음 (2026-12-16).",
+          "how_to_check": "피처 구성이 바뀌면 운영 messages.log 의 CWWKF0012I 로 다시 확인"
+        }
+      ]
+    }
+  ]
+}

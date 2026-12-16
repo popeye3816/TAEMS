@@ -1,0 +1,407 @@
+<!-- 시험용 고정 자료: IBM 공지 7298902 원문 (2026-12-16 수집, 스크립트·스타일 제거) -->
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8" />
+<meta name="Generator" content="Drupal 10 (https://www.drupal.org)" />
+<meta name="MobileOptimized" content="width" />
+<meta name="HandheldFriendly" content="true" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="dcterms.date" content="2026-12-01" />
+<meta name="dcterms.rights" content="© Copyright IBM Corp. 2026" />
+<meta name="description" content=" There are multiple vulnerabilities in the IBM® SDK, Java™ Technology Edition that is shipped with IBM WebSphere Application Server and IBM WebSphere Application Server Liberty.  The CVE(s) listed in this document might affect some configurations of IBM WebSphere Application Server traditional and IBM WebSphere Application Server Liberty.  If you run your own Java code using the IBM Java Runtime delivered with this product, you should evaluate your code to determine whether the complete list of vulnerabilities is applicable to your code. For a complete list of vulnerabilities, refer to the link for &quot;IBM Java SDK Security Bulletin&quot; located in the References section for more information. " />
+<meta name="geo.country" content="US" />
+<meta name="keywords" content="" />
+<meta name="robots" content="index, follow" />
+<meta name="DC.Subject" scheme="IBM_SubjectTaxonomy" content="SSEQTP" />
+<meta name="DC.Type" scheme="IBM_ContentClassTaxonomy" content="CT792" />
+<meta name="Security" content="public" />
+<meta http-equiv="x-ua-compatible" content="ie=edge" />
+<link rel="icon" href="/support/pages/core/misc/favicon.ico" type="image/vnd.microsoft.icon" />
+<link rel="canonical" href="https://www.ibm.com/support/pages/security-bulletin-multiple-vulnerabilities-ibm%C2%AE-java-sdk-affect-ibm-websphere-application-server-and-websphere-application-server-liberty-due-october-2026-cpu" />
+<link rel="shortlink" href="https://www.ibm.com/support/pages/node/7298902" />
+<title> Security Bulletin: Multiple Vulnerabilities in IBM® Java SDK affect IBM WebSphere Application Server and WebSphere Application Server Liberty due to October 2026 CPU</title>
+<link rel="stylesheet" media="all" href="/support/pages/core/assets/vendor/jquery.ui/themes/base/core.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/core/assets/vendor/jquery.ui/themes/base/controlgroup.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/core/assets/vendor/jquery.ui/themes/base/checkboxradio.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/core/assets/vendor/jquery.ui/themes/base/resizable.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/core/assets/vendor/jquery.ui/themes/base/button.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/core/assets/vendor/jquery.ui/themes/base/dialog.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/core/components/progress.module.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/core/components/ajax-progress.module.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/system/components/align.module.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/system/components/fieldgroup.module.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/system/components/container-inline.module.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/system/components/clearfix.module.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/system/components/details.module.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/system/components/hidden.module.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/system/components/item-list.module.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/system/components/js.module.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/system/components/nowrap.module.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/system/components/position-container.module.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/system/components/reset-appearance.module.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/system/components/resize.module.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/system/components/system-status-counter.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/system/components/system-status-report-counters.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/system/components/system-status-report-general-info.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/system/components/tablesort.module.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/core/modules/ckeditor5/css/ckeditor5.dialog.fix.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/modules/custom/select2boxes/css/select2boxes.theme.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/core/assets/vendor/jquery.ui/themes/base/theme.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/modules/contrib/ckeditor5_plugin_pack/modules/ckeditor5_plugin_pack_indent_block/css/indent-block.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/modules/custom/custom_ckeditor5/css/cke5-www.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/modules/custom/custom_ckeditor5/css/cke5-style.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/modules/custom/feedback/css/feedback.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/modules/custom/ibm_nps_feedback/css/ibm_nps_feedback.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/modules/custom/search_result/css/search.css?tq48ex" />
+<link rel="stylesheet" media="all" href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.5/css/select2.min.css" />
+<link rel="stylesheet" media="all" href="/support/pages/modules/custom/support_search/css/support_search.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/core/assets/vendor/normalize-css/normalize.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/stable/css/core/normalize-fixes.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/base/elements.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/layout.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/action-links.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/breadcrumb.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/button.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/collapse-processed.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/container-inline.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/details.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/exposed-filters.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/field.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/form.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/icons.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/inline-form.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/item-list.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/link.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/links.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/menu.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/more-link.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/pager.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/tabledrag.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/tableselect.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/tablesort.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/tabs.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/textarea.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/ui-dialog.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/messages.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/node.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/progress.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/contrib/classy/css/components/dialog.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/block.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/book.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/breadcrumb.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/captions.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/comments.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/contextual.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/demo-block.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/dropbutton.component.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/featured-top.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/feed-icon.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/field.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/form.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/forum.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/header.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/help.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/highlighted.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/item-list.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/list-group.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/list.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/main-content.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/menu.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/messages.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/node.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/node-preview.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/page-title.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/pager.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/panel.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/primary-menu.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/search-form.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/search-results.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/secondary-menu.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/shortcut.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/skip-link.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/sidebar.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/site-branding.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/site-footer.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/tablesort-indicator.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/tabs.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/text-formatted.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/toolbar.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/featured-bottom.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/password-suggestions.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/ui.widget.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/vertical-tabs.component.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/views.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/buttons.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/image-button.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/components/ui-dialog.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/colors.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/carbon/carbon-components-library.min.css?tq48ex" />
+<link rel="stylesheet" media="all" href="https://1.www.s81c.com/common/carbon-for-ibm-dotcom/tag/v1/latest/plex.css" />
+<link rel="stylesheet" media="all" href="https://1.www.s81c.com/common/carbon-for-ibm-dotcom/tag/v1/latest/grid.css" />
+<link rel="stylesheet" media="all" href="https://1.www.s81c.com/common/carbon-for-ibm-dotcom/tag/v1/latest/themes.css" />
+<link rel="stylesheet" media="all" href="https://1.www.s81c.com/common/v18/css/www.css" />
+<link rel="stylesheet" media="all" href="https://1.www.s81c.com/common/v18/css/syntaxhighlighter.css" />
+<link rel="stylesheet" media="all" href="https://1.www.s81c.com/common/v18/css/forms.css" />
+<link rel="stylesheet" media="all" href="https://1.www.s81c.com/common/v18/css/textcolumns.css" />
+<link rel="stylesheet" media="all" href="https://1.www.s81c.com/common/v18/css/grid-fluid.css" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/northstar/northstar.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/northstar/omnibox.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/carbon/carbon.css?tq48ex" />
+<link rel="stylesheet" media="all" href="/support/pages/themes/ibm_carbon/css/carbon/dataTables.css?tq48ex" />
+<link rel="stylesheet" media="print" href="/support/pages/themes/ibm_carbon/css/print.css?tq48ex" />
+</head>
+<body id="ibm-com" class="layout-no-sidebars path-node page-node-type-security-bulletin ibm-type dblue">
+  <div id="ibm-top" class="ibm-landing-page">
+    <div class="dialog-off-canvas-main-canvas" data-off-canvas-main-canvas>
+      <dds-masthead-container id="masthead-container"></dds-masthead-container>
+<div class="ibm-masthead-rightside">
+  <div class="region region-newheader">
+    <div class="openid-connect-login-form bx--row block block-openid-connect block-openid-connect-login" data-drupal-selector="openid-connect-login-form" id="block-ibm-carbon-openidconnectlogin">
+            <div class="content bx--offset-lg-2 bx--col-lg-14">
+          <form action="/support/pages/node/7298902" method="post" id="openid-connect-login-form" accept-charset="UTF-8">
+  <div><input data-drupal-selector="edit-openid-connect-client-generic-login" type="submit" id="edit-openid-connect-client-generic-login" name="generic" value="Log in with Generic" class="button js-form-submit form-submit" />
+</div><input autocomplete="off" data-drupal-selector="form-60vooli0lz-haawdqihus-labkdalxxkyadtxexohm" type="hidden" name="form_build_id" value="form-_60Vooli0Lz_HaAWDqIhuS_LabKDalxxKYaDtxExohM" />
+<input data-drupal-selector="edit-openid-connect-login-form" type="hidden" name="form_id" value="openid_connect_login_form" />
+</form>
+    </div>
+  </div>
+  </div>
+</div>
+<div id="ibm-content-wrapper">
+<header role="banner" aria-labelledby="ibm-pagetitle-h1">
+</header>
+<main role="main" aria-labelledby="ibm-pagetitle-h1">
+  <div id="ibm-pcon">
+    <div id="ibm-content">
+      <div id="ibm-content-body">
+        <div id="ibm-content-main">
+                                <div class="bx--grid--full-width" id="ibm-drupal-leadspace">
+	<div class="bx--row">
+    	<div class="bx--offset-lg-2 bx--col-lg-14">
+			<dds-leadspace-block id="leadspace-block" >
+				<dds-leadspace-block-heading><a href="https://www.ibm.com/mysupport/" target="_blank">IBM Support</a></dds-leadspace-block-heading>
+				<dds-leadspace-block-content>
+					<div id="search-header-wrapper" style="display: block;">
+						<div id="search-header-small">
+							<div class="bx--form-item">
+								<div data-search="" role="search" class="bx--search bx--search--sm">
+									<div id="spng-omnibox">
+										<form class="ibm-row-form ibm-home-search ibm" enctype="multipart/form-data" id="spng-search" ng-submit="omniType()">
+											<input id="spng-search-query" class="bx--search-input" name="text" size="40" type="search" autocomplete="off" placeholder="Search support or find a product">
+											<a title="Search" aria-label="Search" href="#" tabindex="-1" id="spng-search-button" ng-click="omniButton()" class="ibm-search-link common-search-link"></a>
+											<div id="spng-search-typeahead-wrapper" style="display:none" class="search-results-wrapper">
+												<div id="spng-search-typeahead" class="common-search-results">
+													<div id="spng-spinner" style="display:none">
+														<h2 class="ibm-h2"><span class="ibm-spinner">&nbsp;</span></h2>
+													</div>
+													<div id="sp-no-results" style="display:none">
+														<div class="results">
+															<p>No results were found for your search query.</p>
+															<div class="ibm-rule"><hr></div>
+															<h5 class="ibm-h5"><strong>Tips</strong></h5>
+															<p>To return expected results, you can:</p>
+															<ul>
+																<li><strong>Reduce the number of search terms.</strong> Each term you use focuses the search further.</li>
+																<li><strong>Check your spelling.</strong> A single misspelled or incorrectly typed term can change your result.</li>
+																<li><strong>Try substituting synonyms for your original terms.</strong> For example, instead of searching for "java classes", try "java training"</li>
+																<li><strong>Did you search for an IBM acquired or sold product ?</strong> If so, follow the appropriate link below to find the content you need.</li>
+															</ul>
+														</div>
+													</div>
+													<div id="sp-doc-failure" style="display:none">
+														<div class="category">Our apologies</div>
+														<div class="results">
+															<p>Search results are not available at this time. Please try again later or use one of the other support options on this page.</p>
+														</div>
+													</div>
+													<div id="sp-prev-products" class="result_section"></div>
+													<div id="sp-wd-results" class="result_section"></div>
+													<div id="sp-prod-results" class="result_section"></div>
+													<div id="sp-doc-results" class="result_section"></div>
+												</div>
+											</div>
+										</form>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+				</dds-leadspace-block-content>
+			</dds-leadspace-block>
+		</div>
+	</div>
+</div>          
+                                      <div id='ibm-drupal-page-content' class='bx--grid--full-width'>
+                    <div class="region region-content">
+    <div data-drupal-messages-fallback class="hidden"></div><span data-big-pipe-placeholder-id="callback=Drupal%5CCore%5CRender%5CElement%5CStatusMessages%3A%3ArenderMessages&amp;args%5B0%5D&amp;token=_HAdUpwWmet0TOTe2PSiJuMntExoshbm1kh2wQzzzAA">
+</span><div id="block-ibm-carbon-page-title" class="bx--row block block-core block-page-title-block">
+            <div class="content bx--offset-lg-2 bx--col-md-6 bx--col-lg-10">
+  <h1 class="ibm-h3 ibm-padding-bottom-1 ibm-northstart-content-page-title ibm-textcolor-gray-80 page-title"><span class="field field--name-title field--type-string field--label-hidden"> Security Bulletin: Multiple Vulnerabilities in IBM® Java SDK affect IBM WebSphere Application Server and WebSphere Application Server Liberty due to October 2026 CPU</span>
+</h1>
+    </div>
+  </div><div id="block-ibm-carbon-content" class="bx--row block block-system block-system-main-block">
+            <div class="content bx--offset-lg-2 bx--col-lg-14">
+<article data-history-node-id="7298902" class="node node--type-security-bulletin node--view-mode-full clearfix">
+  <header>
+                </header>
+  <div class="node__content clearfix">
+    <div class="bx--grid--full-width bx--no-gutter">
+      <div class="bx--row">
+      <div class="bx--col-md-6 bx--col-lg-12">
+        <div id="com.dblue.docview.body.content" class="">
+        <div class="ibm-card__content">
+        <div class="ibm-container ibm-alternate">
+                  <h3 class="ibm-h4 ibm-bold ibm-northstart-product-documentation-title">Security Bulletin</h3>
+                  <div class="ibm-container-body">
+          <br>
+  <div class="field field--name-field-summary field--type-string-long field--label-above">
+        <h2 class="ibm-h4 ibm-bold ibm-northstart-documentation-information-label">Summary</h2>
+                    <p class="ibm-northstart-documentation-information-data"> There are multiple vulnerabilities in the IBM® SDK, Java™ Technology Edition that is shipped with IBM WebSphere Application Server and IBM WebSphere Application Server Liberty.  The CVE(s) listed in this document might affect some configurations of IBM WebSphere Application Server traditional and IBM WebSphere Application Server Liberty.  If you run your own Java code using the IBM Java Runtime delivered with this product, you should evaluate your code to determine whether the complete list of vulnerabilities is applicable to your code. For a complete list of vulnerabilities, refer to the link for &quot;IBM Java SDK Security Bulletin&quot; located in the References section for more information. </p>
+          </div>
+  <div class="clearfix text-formatted field field--name-field-vulnerability-details field--type-text-long field--label-above">
+        <h2 class="ibm-h4 ibm-bold ibm-northstart-documentation-information-label">Vulnerability Details</h2>
+                    <p class="ibm-northstart-documentation-information-data"> <b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-101516" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-101516</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: Libraries). Easily exploitable vulnerability allows unauthenticated attacker with network access via multiple protocols to compromise Java SE. Successful attacks of this vulnerability can result in unauthorized update, insert or delete access to some of Java SE accessible data as well as unauthorized read access to a subset of Java SE accessible data.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/284.html" target="_blank" rel="noopener noreferrer nofollow">CWE-284: Improper Access Control</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>6.5<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-114820" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-114820</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: JSSE). Easily exploitable vulnerability allows unauthenticated attacker with network access via multiple protocols to compromise Java SE. Successful attacks of this vulnerability can result in unauthorized creation, deletion or modification access to critical data or all Java SE accessible data as well as unauthorized access to critical data or complete access to all Java SE accessible data.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/327.html" target="_blank" rel="noopener noreferrer nofollow">CWE-327: Use of a Broken or Risky Cryptographic Algorithm</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>9.1<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-83374" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-83374</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: Security). Difficult to exploit vulnerability allows unauthenticated attacker with network access via multiple protocols to compromise Java SE. Successful attacks of this vulnerability can result in unauthorized creation, deletion or modification access to critical data or all Java SE accessible data.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/200.html" target="_blank" rel="noopener noreferrer nofollow">CWE-200: Exposure of Sensitive Information to an Unauthorized Actor</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>5.9<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:H/A:N)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-83376" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-83376</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: JSSE). Difficult to exploit vulnerability allows unauthenticated attacker with network access via TLS to compromise Java SE. Successful attacks of this vulnerability can result in unauthorized update, insert or delete access to some of Java SE accessible data.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/200.html" target="_blank" rel="noopener noreferrer nofollow">CWE-200: Exposure of Sensitive Information to an Unauthorized Actor</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>3.7<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-83380" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-83380</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: JAAS). Easily exploitable vulnerability allows unauthenticated attacker with network access via multiple protocols to compromise Java SE. Successful attacks of this vulnerability can result in unauthorized read access to a subset of Java SE accessible data.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/200.html" target="_blank" rel="noopener noreferrer nofollow">CWE-200: Exposure of Sensitive Information to an Unauthorized Actor</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>5.3<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-83381" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-83381</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: Security). Difficult to exploit vulnerability allows unauthenticated attacker with network access via multiple protocols to compromise Java SE. Successful attacks of this vulnerability can result in unauthorized update, insert or delete access to some of Java SE accessible data as well as unauthorized read access to a subset of Java SE accessible data.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/200.html" target="_blank" rel="noopener noreferrer nofollow">CWE-200: Exposure of Sensitive Information to an Unauthorized Actor</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>4.8<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-83387" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-83387</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: JDBC). Difficult to exploit vulnerability allows unauthenticated attacker with network access via multiple protocols to compromise Java SE. Successful attacks of this vulnerability can result in unauthorized access to critical data or complete access to all Java SE accessible data.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/200.html" target="_blank" rel="noopener noreferrer nofollow">CWE-200: Exposure of Sensitive Information to an Unauthorized Actor</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>5.9<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-83395" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-83395</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: Networking). Easily exploitable vulnerability allows unauthenticated attacker with network access via multiple protocols to compromise Java SE. Successful attacks of this vulnerability can result in unauthorized update, insert or delete access to some of Java SE accessible data and unauthorized ability to cause a partial denial of service (partial DOS) of Java SE.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/284.html" target="_blank" rel="noopener noreferrer nofollow">CWE-284: Improper Access Control</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>6.5<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:L)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-83400" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-83400</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: JAXP). Easily exploitable vulnerability allows unauthenticated attacker with network access via multiple protocols to compromise Java SE. Successful attacks of this vulnerability can result in unauthorized ability to cause a partial denial of service (partial DOS) of Java SE.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/400.html" target="_blank" rel="noopener noreferrer nofollow">CWE-400: Uncontrolled Resource Consumption</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>5.3<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-87292" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-87292</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: Networking). Difficult to exploit vulnerability allows unauthenticated attacker with network access via multiple protocols to compromise Java SE. Successful attacks of this vulnerability can result in unauthorized update, insert or delete access to some of Java SE accessible data.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/287.html" target="_blank" rel="noopener noreferrer nofollow">CWE-287: Improper Authentication</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>3.7<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-87293" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-87293</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: RMI). Difficult to exploit vulnerability allows unauthenticated attacker with network access via multiple protocols to compromise Java SE. While the vulnerability is in Java SE, attacks may significantly impact additional products (scope change). Successful attacks of this vulnerability can result in unauthorized update, insert or delete access to some of Java SE accessible data as well as unauthorized read access to a subset of Java<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/284.html" target="_blank" rel="noopener noreferrer nofollow">CWE-284: Improper Access Control</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>5.4<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:L/I:L/A:N)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-87294" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-87294</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: Security). Easily exploitable vulnerability allows unauthenticated attacker with network access via multiple protocols to compromise Java SE. Successful attacks of this vulnerability can result in unauthorized update, insert or delete access to some of Java SE accessible data as well as unauthorized read access to a subset of Java SE accessible data.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/284.html" target="_blank" rel="noopener noreferrer nofollow">CWE-284: Improper Access Control</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>6.5<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-91333" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-91333</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: Security).1 and 27. Difficult to exploit vulnerability allows unauthenticated attacker with network access via multiple protocols to compromise Java SE. Successful attacks of this vulnerability can result in unauthorized update, insert or delete access to some of Java SE accessible data.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/502.html" target="_blank" rel="noopener noreferrer nofollow">CWE-502: Deserialization of Untrusted Data</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>3.7<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-91334" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-91334</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: ImageIO). Difficult to exploit vulnerability allows unauthenticated attacker with network access via multiple protocols to compromise Java SE. Successful attacks of this vulnerability can result in unauthorized read access to a subset of Java SE accessible data.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/200.html" target="_blank" rel="noopener noreferrer nofollow">CWE-200: Exposure of Sensitive Information to an Unauthorized Actor</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>3.7<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-91335" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-91335</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: AWT). Difficult to exploit vulnerability allows low privileged attacker with network access via multiple protocols to compromise Java SE. Successful attacks require human interaction from a person other than the attacker. Successful attacks of this vulnerability can result in unauthorized read access to a subset of Java SE accessible data.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/250.html" target="_blank" rel="noopener noreferrer nofollow">CWE-250: Execution with Unnecessary Privileges</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>2.6<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:H/PR:L/UI:R/S:U/C:L/I:N/A:N)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-91373" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-91373</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: JSSE). Easily exploitable vulnerability allows unauthenticated attacker with network access via TLS to compromise Java SE. Successful attacks of this vulnerability can result in unauthorized ability to cause a partial denial of service (partial DOS) of Java SE.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/400.html" target="_blank" rel="noopener noreferrer nofollow">CWE-400: Uncontrolled Resource Consumption</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>5.3<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-91374" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-91374</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: Serviceability). Difficult to exploit vulnerability allows unauthenticated attacker with network access via multiple protocols to compromise Java SE.  Successful attacks of this vulnerability can result in  unauthorized update, insert or delete access to some of Java SE accessible data as well as  unauthorized read access to a subset of Java SE accessible data.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/284.html" target="_blank" rel="noopener noreferrer nofollow">CWE-284: Improper Access Control</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>4.8<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-91380" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-91380</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: Utility). Difficult to exploit vulnerability allows unauthenticated attacker with logon to the infrastructure where Java SE executes to compromise Java SE. Successful attacks of this vulnerability can result in unauthorized update, insert or delete access to some of Java SE accessible data as well as unauthorized read access to a subset of Java SE accessible data.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/284.html" target="_blank" rel="noopener noreferrer nofollow">CWE-284: Improper Access Control</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>4<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:L/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-91381" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-91381</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: 2D). Difficult to exploit vulnerability allows unauthenticated attacker with network access via multiple protocols to compromise Java SE. Successful attacks of this vulnerability can result in unauthorized update, insert or delete access to some of Java SE accessible data.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/284.html" target="_blank" rel="noopener noreferrer nofollow">CWE-284: Improper Access Control</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>3.7<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-91382" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-91382</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: 2D). Difficult to exploit vulnerability allows unauthenticated attacker with network access via multiple protocols to compromise Java SE. Successful attacks of this vulnerability can result in unauthorized creation, deletion or modification access to critical data or all Java SE accessible data and unauthorized ability to cause a partial denial of service (partial DOS) of Java SE.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/284.html" target="_blank" rel="noopener noreferrer nofollow">CWE-284: Improper Access Control</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>6.5<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:H/A:L)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-91395" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-91395</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: Utility). Easily exploitable vulnerability allows unauthenticated attacker with network access via multiple protocols to compromise Java SE. Successful attacks of this vulnerability can result in unauthorized update, insert or delete access to some of Java SE accessible data and unauthorized ability to cause a partial denial of service (partial DOS) of Java SE.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/284.html" target="_blank" rel="noopener noreferrer nofollow">CWE-284: Improper Access Control</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>6.5<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:L)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-91396" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-91396</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: Utility). Easily exploitable vulnerability allows unauthenticated attacker with network access via multiple protocols to compromise Java SE. Successful attacks of this vulnerability can result in unauthorized update, insert or delete access to some of Java SE accessible data and unauthorized ability to cause a partial denial of service (partial DOS) of Java SE.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/284.html" target="_blank" rel="noopener noreferrer nofollow">CWE-284: Improper Access Control</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>6.5<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:L)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-91397" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-91397</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE. Difficult to exploit vulnerability allows unauthenticated attacker with logon to the infrastructure where Java SE executes to compromise Java SE.  Successful attacks require human interaction from a person other than the attacker. Successful attacks of this vulnerability can result in unauthorized update, insert or delete access to some of Java SE accessible data and unauthorized ability to cause a partial denial of service (partial DOS) of Java SE.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/284.html" target="_blank" rel="noopener noreferrer nofollow">CWE-284: Improper Access Control</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>3.6<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:L/AC:H/PR:N/UI:R/S:U/C:N/I:L/A:L)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-91398" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-91398</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: Networking). Difficult to exploit vulnerability allows unauthenticated attacker with network access via SOCKS5 to compromise Java SE. While the vulnerability is in Java SE attacks may significantly impact additional products (scope change). Successful attacks of this vulnerability can result in unauthorized creation, deletion or modification access to critical data or all Java SE accessible data.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/284.html" target="_blank" rel="noopener noreferrer nofollow">CWE-284: Improper Access Control</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>6.8<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:N/I:H/A:N)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-91400" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-91400</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: Sound). Difficult to exploit vulnerability allows unauthenticated attacker with network access via multiple protocols to compromise Java SE. Successful attacks require human interaction from a person other than the attacker. Successful attacks of this vulnerability can result in unauthorized ability to cause a partial denial of service (partial DOS) of Java SE.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/400.html" target="_blank" rel="noopener noreferrer nofollow">CWE-400: Uncontrolled Resource Consumption</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>3.1<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:N/I:N/A:L)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-91403" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-91403</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: JSSE). Easily exploitable vulnerability allows unauthenticated attacker with network access via multiple protocols to compromise Java SE. Successful attacks of this vulnerability can result in unauthorized creation, deletion or modification access to critical data or all Java SE accessible data as well as unauthorized access to critical data or complete access to all Java SE accessible data.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/284.html" target="_blank" rel="noopener noreferrer nofollow">CWE-284: Improper Access Control</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>9.1<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-91410" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-91410</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: Libraries). Easily exploitable vulnerability allows unauthenticated attacker with network access via multiple protocols to compromise Java SE. Successful attacks of this vulnerability can result in unauthorized ability to cause a partial denial of service (partial DOS) of Java SE.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/400.html" target="_blank" rel="noopener noreferrer nofollow">CWE-400: Uncontrolled Resource Consumption</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>5.3<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-91415" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-91415</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: 2D). Difficult to exploit vulnerability allows unauthenticated attacker with network access via multiple protocols to compromise Java SE. Successful attacks of this vulnerability can result in unauthorized ability to cause a hang or frequently repeatable crash (complete DOS) of Java SE as well as unauthorized update, insert or delete access to some of Java SE accessible data and unauthorized read access to a subset of Java SE accessible data.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/20.html" target="_blank" rel="noopener noreferrer nofollow">CWE-20: Improper Input Validation</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>7<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:H)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-91417" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-91417</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: CORBA). Easily exploitable vulnerability allows unauthenticated attacker with network access via multiple protocols to compromise Java SE. Successful attacks of this vulnerability can result in unauthorized ability to cause a partial denial of service (partial DOS) of Java SE.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/400.html" target="_blank" rel="noopener noreferrer nofollow">CWE-400: Uncontrolled Resource Consumption</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>5.3<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-91418" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-91418</a><br /><b> DESCRIPTION:   </b>Vulnerability in the Java SE (component: ImageIO). Easily exploitable vulnerability allows unauthenticated attacker with network access via multiple protocols to compromise Java SE. Successful attacks of this vulnerability can result in unauthorized ability to cause a partial denial of service (partial DOS) of Java SE.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/400.html" target="_blank" rel="noopener noreferrer nofollow">CWE-400: Uncontrolled Resource Consumption</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>5.3<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-91451" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-91451</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: Networking). Easily exploitable vulnerability allows unauthenticated attacker with network access via multiple protocols to compromise Java SE. Successful attacks of this vulnerability can result in unauthorized update, insert or delete access to some of Java SE accessible data.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/284.html" target="_blank" rel="noopener noreferrer nofollow">CWE-284: Improper Access Control</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>5.3<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-91452" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-91452</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: Networking). Easily exploitable vulnerability allows unauthenticated attacker with network access via multiple protocols to compromise Java SE. Successful attacks of this vulnerability can result in unauthorized update, insert or delete access to some of Java SE accessible data.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/284.html" target="_blank" rel="noopener noreferrer nofollow">CWE-284: Improper Access Control</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>5.3<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-91453" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-91453</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: Lightweight HTTP Server). Easily exploitable vulnerability allows unauthenticated attacker with network access via multiple protocols to compromise Java SE. Successful attacks of this vulnerability can result in unauthorized update, insert or delete access to some of Java SE accessible data.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/284.html" target="_blank" rel="noopener noreferrer nofollow">CWE-284: Improper Access Control</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>5.3<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-91461" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-91461</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: JSSE). Difficult to exploit vulnerability allows unauthenticated attacker with network access via TLS to compromise Java SE. Successful attacks of this vulnerability can result in unauthorized update, insert or delete access to some of Java SE accessible data.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/295.html" target="_blank" rel="noopener noreferrer nofollow">CWE-295: Improper Certificate Validation</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>3.7<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-91462" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-91462</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: JGSS). Difficult to exploit vulnerability allows unauthenticated attacker with network access via multiple protocols to compromise Java SE. Successful attacks of this vulnerability can result in unauthorized creation, deletion or modification access to critical data or all Java SE accessible data.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/284.html" target="_blank" rel="noopener noreferrer nofollow">CWE-284: Improper Access Control</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>5.9<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:H/A:N)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-91463" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-91463</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: JGSS). Difficult to exploit vulnerability allows unauthenticated attacker with network access via multiple protocols to compromise Java SE. Successful attacks require human interaction from a person other than the attacker. Successful attacks of this vulnerability can result in unauthorized access to critical data or complete access to all Java SE accessible data.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/416.html" target="_blank" rel="noopener noreferrer nofollow">CWE-416: Use After Free</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>5.3<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:N/A:N)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-91464" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-91464</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: JGSS). Difficult to exploit vulnerability allows unauthenticated attacker with network access via multiple protocols to compromise Java SE. Successful attacks require human interaction from a person other than the attacker. Successful attacks of this vulnerability can result in unauthorized access to critical data or complete access to all Java SE accessible data.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/416.html" target="_blank" rel="noopener noreferrer nofollow">CWE-416: Use After Free</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>5.3<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:N/A:N)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-91484" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-91484</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: Java plugin). Difficult to exploit vulnerability allows low privileged attacker with logon to the infrastructure where Java SE executes to compromise Java SE. While the vulnerability is in Java SE, attacks may significantly impact additional products (scope change). Successful attacks of this vulnerability can result in unauthorized creation, deletion or modification access to critical data or all Java SE accessible data as well as unauthorized access to critical data or complete access to all Java SE accessible data.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/284.html" target="_blank" rel="noopener noreferrer nofollow">CWE-284: Improper Access Control</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>7.5<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:C/C:H/I:H/A:N)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-91487" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-91487</a><br /><b> DESCRIPTION:   </b>Vulnerability in Java SE (component: Compiler). Difficult to exploit vulnerability allows unauthenticated attacker with network access via multiple protocols to compromise Java SE. Successful attacks of this vulnerability can result in unauthorized update, insert or delete access to some of Java SE accessible data as well as unauthorized read access to a subset of Java SE accessible data.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/284.html" target="_blank" rel="noopener noreferrer nofollow">CWE-284: Improper Access Control</a><br /><b>CVSS Source:   </b>secalert_us&#64;oracle.com<br /><b>CVSS Base score:   </b>4.8<br /><b>CVSS Vector:   </b>(CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N)<br /><br /><b> CVEID:   </b><a href="https://www.cve.org/CVERecord?id&#61;CVE-2026-97400" target="_blank" rel="noopener noreferrer nofollow">CVE-2026-97400</a><br /><b> DESCRIPTION:   </b>In Eclipse OpenJ9 versions up to 0.63, opening a supplied diagnostic dump bundle with the jdmpview tool, or equivalent DTFJ code, may cause the analyst&#39;s machine to read an arbitrary local file named inside the bundle and send its contents to an arbitrary remote host.<br /><b>CWE:   </b><a href="https://cwe.mitre.org/data/definitions/611.html" target="_blank" rel="noopener noreferrer nofollow">CWE-611: Improper Restriction of XML External Entity Reference</a><br /><b>CVSS Source:   </b>emo&#64;eclipse.org<br /><b>CVSS Base score:   </b>6.8<br /><b>CVSS Vector:   </b>(CVSS:4.0/AV:L/AC:L/AT:N/PR:N/UI:A/VC:H/VI:L/VA:L/SC:N/SI:N/SA:N/E:X/CR:X/IR:X/AR:X/MAV:X/MAC:X/MAT:X/MPR:X/MUI:X/MVC:X/MVI:X/MVA:X/MSC:X/MSI:X/MSA:X/S:X/AU:X/R:X/V:X/RE:X/U:X)</p>
+          </div>
+  <div class="clearfix text-formatted field field--name-field-affected-products field--type-text-long field--label-above">
+        <h2 class="ibm-h4 ibm-bold ibm-northstart-documentation-information-label">Affected Products and Versions</h2>
+                    <p class="ibm-northstart-documentation-information-data"> <table border="1"><tbody><tr><td>Affected Product(s)</td><td>Version(s)</td></tr><tr><td>WebSphere Application Server</td><td>8.5</td></tr><tr><td>WebSphere Application Server</td><td>9.0</td></tr><tr><td>WebSphere Application Server - Liberty</td><td>All</td></tr></tbody></table></p>
+          </div>
+  <div class="clearfix text-formatted field field--name-field-remediation-fixes field--type-text-long field--label-above">
+        <h2 class="ibm-h4 ibm-bold ibm-northstart-documentation-information-label">Remediation/Fixes</h2>
+                    <p class="ibm-northstart-documentation-information-data"> <p><strong>For IBM WebSphere Application Server Liberty:</strong></p>
+<p>Upgrade to IBM SDK, Java Technology Edition Version 8 SR8 FP75 refer to <a href="http://www-01.ibm.com/support/docview.wss?uid&#61;swg27049903" rel="nofollow">IBM Java SDKs for Liberty </a></p>
+<p><strong>For Version 9 IBM WebSphere Application Server traditional:</strong></p>
+<p>Update to the IBM SDK, Java Technology Edition, Version 8 Service Refresh 8 FP75 using the instructions in the IBM Documentation <a title="" href="https://www.ibm.com/support/knowledgecenter/en/SSEQTP_9.0.5/com.ibm.websphere.installation.base.doc/ae/tins_installation_jdk.html" rel="nofollow">Installing and updating IBM SDK, Java Technology Edition on distributed environments</a> then use the IBM Installation Manager to access the <a title="online product repositories" href="https://www.ibm.com/support/knowledgecenter/SSEQTP_9.0.5/com.ibm.websphere.installation.base.doc/ae/cins_repositories.html" rel="nofollow">online product repositories</a> to install the SDK or use IBM Installation Manager and access the <a href="http://www-01.ibm.com/support/docview.wss?uid&#61;swg24042430" rel="nofollow">packages from Fixcentral</a>.</p>
+<p><br /><strong>For Version 8.5.0.0 through 8.5.5.32 IBM WebSphere Application Server traditional:  </strong></p>
+<p>For the IBM SDK, Java Technology Version that you use, upgrade to the minimal fix pack level of IBM WebSphere Application Server as noted in the interim fix below then apply the interim fixes:</p>
+<p><br />For IBM SDK Java Technology Edition Version 8</p>
+<ul style="list-style-position: inside;"><li>For environments that have been upgraded to use the new default IBM SDK Version 8 bundled with IBM WebSphere Application Server Fix Pack 8.5.5.32 or later: Apply the interim fix that resolves <a title="DT507831" href="https://www.ibm.com/support/pages/node/7298426" rel="nofollow">DT507831</a>: Will upgrade you to IBM SDK, Java Technology Edition, Version 8 Service Refresh 8 FP75. </li></ul>
+<p>       OR</p>
+<ul style="list-style-position: inside;"><li>Apply IBM Java SDK shipped with IBM WebSphere Application Server Fix pack 33 (8.5.5.33) or later (targeted availability 1Q 2027).</li></ul>
+<div><strong>For Application Client for IBM WebSphere Application Server: </strong></div>
+<p>Follow instructions above for the IBM WebSphere Application Server to download the interim fix needed for your version of the Application Client.</p></p>
+          </div>
+  <div class="clearfix text-formatted field field--name-field-workarounds-and-mitigation field--type-text-long field--label-above">
+        <h2 class="ibm-h4 ibm-bold ibm-northstart-documentation-information-label">Workarounds and Mitigations</h2>
+                    <p class="ibm-northstart-documentation-information-data"> <p>None</p></p>
+          </div>
+  <div class="clearfix text-formatted field field--name-field-bluemix-false-extra field--type-text-long field--label-above">
+        <h2 class="ibm-h4 ibm-bold ibm-northstart-documentation-information-label">Get Notified about Future Security Bulletins</h2>
+                    <p class="ibm-northstart-documentation-information-data"><p class="ibm-information-link ibm-icon-nolink ibm-inlinelink">Subscribe to <a href="https://www.ibm.com/support/pages/node/718119">My Notifications</a> to be notified of important product support alerts like this.</p>
+</p>
+          </div>
+                                          <div class="ibm-references-title">
+                <h3 class="ibm-h4 ibm-bold ibm-northstart-product-documentation-title">References</h2>
+            </div>
+                                <div class="ibm-references-content">
+            <p><a class="ibm-external-link ibm-inlinelink ibm-icon-after" href="http://www.first.org/cvss/user-guide" title="Link resides outside of ibm.com">Complete CVSS v3 Guide</a><br />
+<a class="ibm-external-link ibm-inlinelink ibm-icon-after" href="http://www.first.org/cvss/calculator/3.0" title="Link resides outside of ibm.com">On-line Calculator v3</a></p>
+            </div>
+                                <div id="ibm-special-format">
+            Off
+            </div>
+            <div class="clearfix text-formatted field field--name-field-reference field--type-text-long field--label-hidden field__item"> <p><span style="color: #ff0000;"><a title="IBM Java SDK Security Bulletin" href="https://www.ibm.com/support/pages/node/7296452" rel="nofollow">IBM Java SDK Security Bulletin</a></span></p></div>
+  <div class="clearfix text-formatted field field--name-field-related-information-extra field--type-text-long field--label-above">
+        <h2 class="ibm-h4 ibm-bold ibm-northstart-documentation-information-label">Related Information</h2>
+                    <p class="ibm-northstart-documentation-information-data"><p><a href="http://www.ibm.com/security/secure-engineering/bulletins.html">IBM Secure Engineering Web Portal</a><br />
+<a href="http://www.ibm.com/blogs/psirt">IBM Product Security Incident Response Blog</a></p>
+</p>
+          </div>
+            <div class="clearfix text-formatted field field--name-field-related-information field--type-text-long field--label-hidden field__item"> </div>
+  <div class="field field--name-field-acknowlegement field--type-string-long field--label-above">
+        <h2 class="ibm-h4 ibm-bold ibm-northstart-documentation-information-label">Acknowledgement</h2>
+                    <p class="ibm-northstart-documentation-information-data"> </p>
+          </div>
+                              <div id="field-download-package-title"></div>
+  <div class="field field--name-field-change-history field--type-string-long field--label-above">
+        <h2 class="ibm-h4 ibm-bold ibm-northstart-documentation-information-label">Change History</h2>
+                    <p class="ibm-northstart-documentation-information-data"> 01 Dec 2026: Initial Publication</p>
+          </div>
+                    <div class="field_cvss_score">
+          <p>*The CVSS Environment Score is customer environment specific and will ultimately impact the Overall CVSS Score. Customers can evaluate the impact of this vulnerability in their environments by accessing the links in the Reference section of this Security Bulletin.</p>
+          </div>
+  <div class="clearfix text-formatted field field--name-field-disclaimer field--type-text-long field--label-above">
+        <h2 class="ibm-h4 ibm-bold ibm-northstart-documentation-information-label">Disclaimer</h2>
+                    <p class="ibm-northstart-documentation-information-data"><p>According to the Forum of Incident Response and Security Teams (FIRST), the Common Vulnerability Scoring System (CVSS) is an "industry open standard designed to convey vulnerability severity and help to determine urgency and priority of response." IBM PROVIDES THE CVSS SCORES ""AS IS"" WITHOUT WARRANTY OF ANY KIND, INCLUDING THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE. CUSTOMERS ARE RESPONSIBLE FOR ASSESSING THE IMPACT OF ANY ACTUAL OR POTENTIAL SECURITY VULNERABILITY. In addition to other efforts to address potential vulnerabilities, IBM periodically updates the record of components contained in our product offerings. As part of that effort, if IBM identifies previously unidentified packages in a product/service inventory, we address relevant vulnerabilities regardless of CVE date. Inclusion of an older CVEID does not demonstrate that the referenced product has been used by IBM since that date, nor that IBM was aware of a vulnerability as of that date. We are making clients aware of relevant vulnerabilities as we become aware of them. "Affected Products and Versions" referenced in IBM Security Bulletins are intended to be only products and versions that are supported by IBM and have not passed their end-of-support or warranty date. Thus, failure to reference unsupported or extended-support products and versions in this Security Bulletin does not constitute a determination by IBM that they are unaffected by the vulnerability. Reference to one or more unsupported versions in this Security Bulletin shall not create an obligation for IBM to provide fixes for any unsupported or extended-support products or versions.</p>
+</p>
+          </div>
+  <div class="field field--name-field-document-location field--type-list-string field--label-above">
+        <h2 class="ibm-h4 ibm-bold ibm-northstart-documentation-information-label">Document Location</h2>
+          <div class="field__items">
+                    <p class="ibm-northstart-documentation-information-data">Worldwide</p>
+              </div>
+      </div>
+                    <p></p>
+                              <div id="taxonomy-table-list"></div>
+          <div class="field--taxonomy" id="taxonomy-source">
+          [{&quot;Business Unit&quot;:{&quot;code&quot;:&quot;BU048&quot;,&quot;label&quot;:&quot;IBM Software&quot;},&quot;Product&quot;:{&quot;code&quot;:&quot;SSEQTP&quot;,&quot;label&quot;:&quot;WebSphere Application Server&quot;},&quot;Component&quot;:&quot;Liberty&quot;,&quot;Platform&quot;:[{&quot;code&quot;:&quot;PF002&quot;,&quot;label&quot;:&quot;AIX&quot;},{&quot;code&quot;:&quot;PF012&quot;,&quot;label&quot;:&quot;IBM i&quot;},{&quot;code&quot;:&quot;PF016&quot;,&quot;label&quot;:&quot;Linux&quot;},{&quot;code&quot;:&quot;PF033&quot;,&quot;label&quot;:&quot;Windows&quot;},{&quot;code&quot;:&quot;PF035&quot;,&quot;label&quot;:&quot;z\/OS&quot;},{&quot;code&quot;:&quot;PF017&quot;,&quot;label&quot;:&quot;Mac OS&quot;}],&quot;Version&quot;:&quot;9.0, 8.5, Liberty&quot;,&quot;Edition&quot;:&quot;Advanced,Base,Developer,Enterprise,Express,Network Deployment,Single Server, Liberty&quot;,&quot;Line of Business&quot;:{&quot;code&quot;:&quot;LOB77&quot;,&quot;label&quot;:&quot;Automation Platform&quot;}}]
+          </div>
+        </div>
+        </div>
+        </div>
+      </div>
+     </div>
+      <div class="bx--col-md-2 bx--col-lg-4">
+        <div id="ibm-document-information" class="ibm-card">
+            <div class="ibm-card__content">
+              <div class="like_dislike">
+  <div class="field field--name-field-was-this-topic-helpful field--type-voting-api-field field--label-above">
+        <h2 class="ibm-h4 ibm-bold ibm-northstart-documentation-information-label">Was this topic helpful?</h2>
+                    <p class="ibm-northstart-documentation-information-data"><span data-big-pipe-placeholder-id="callback=voting_api.lazy_loader%3AbuildForm&amp;args%5B0%5D=useful&amp;args%5B1%5D=node&amp;args%5B2%5D=security_bulletin&amp;args%5B3%5D=7298902&amp;args%5B4%5D=vote&amp;args%5B5%5D=field_was_this_topic_helpful&amp;args%5B6%5D=a%3A5%3A%7Bs%3A8%3A%22readonly%22%3Bb%3A0%3Bs%3A5%3A%22style%22%3Bs%3A7%3A%22default%22%3Bs%3A12%3A%22show_results%22%3Bb%3A0%3Bs%3A6%3A%22values%22%3Ba%3A0%3A%7B%7Ds%3A13%3A%22show_own_vote%22%3Bb%3A0%3B%7D&amp;token=yTGrc5XY6Ge926Vh6CCztfB-zzVnG3C_C1XoGVBySv0">
+</span></p>
+          </div>
+              </div>
+            <h3 class="ibm-h4 ibm-northstart-documentation-information-title">Document Information</h3>
+            <div id="taxonomy-items">
+            </div>
+                        <p>
+            <strong>Modified date:</strong>
+            <br>
+            07 December 2026
+            </p>
+                                      <p>
+                <strong>Initial Publish date:</strong><br>
+                01 December 2026
+              </p>
+                        <div class='content-field_uid'>
+  <div class="field field--name-field-uid field--type-string field--label-above">
+        <h2 class="ibm-h4 ibm-bold ibm-northstart-documentation-information-label">UID</h2>
+                    <p class="ibm-northstart-documentation-information-data">ibm17298902</p>
+          </div>
+</div>
+          </div>
+        </div>
+      </div>
+    </div>
+   </div>
+  </div>
+</article>
+    </div>
+  </div><div id="block-pagefeedbackmodal" class="bx--row block block-feedback block-page-feedback-modal">
+            <div class="content bx--offset-lg-2 bx--col-lg-14">
+          <p><a id="ibm-drupal-feedback" class="button button-action button--primary button--small use-ajax" data-dialog-options="{&quot;width&quot;:670,&quot;dialogClass&quot;: &quot;modal-container&quot;}" data-dialog-type="modal" href="javascript:void(0);">Page Feedback</a></p>
+    </div>
+  </div>
+  </div>
+                </div>
+                              </div>
+      </div>
+    </div>
+  </div>
+</main>
+  <div id="ibm-contact-module" class="drupal-feedback">
+	<h2 class="ibm-bold">Share your feedback</h2>
+	<h3 class="ibm-bold">Need support?</h3>
+	<ul class="ibm-live-assistance-list">
+		<li><a class="ibm-requestquote-link" href="javascript:void(0)">Submit feedback to IBM Support</a></li>
+		<li><p class="ibm-icon-nolink ibm-phone-link">1-800-IBM-7378 (<strong>USA</strong>)</p></li>
+		<li><a class="ibm-arrow-forward-link" href="//www.ibm.com/planetwide/index.html#region">Directory of worldwide contacts</a></li>
+	</ul>
+</div>
+  <dds-footer-container size="micro"></dds-footer-container>
+</div>
+  </div>
+  </div>
+<link rel="stylesheet" type="text/css"  href="/PR2O8j3pzwtki11G9SnoHEow3Wk/bX/eDx0d1x7bw/agtEH2k1/LmNX"><div id="sec-overlay" style="display:none;"><div id="sec-container"></div></div></body>
+</html>

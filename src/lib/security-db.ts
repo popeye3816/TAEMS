@@ -1,0 +1,191 @@
+import "server-only";
+import { createClient } from "@/lib/supabase/server";
+import { customerStatus, type SbAffected, type SbCve, type SbStatus } from "@/lib/security-bulletins";
+
+// 보안공지 조회 (서버 전용). 로그인한 사람의 권한(RLS)으로 실행되며, 관리자·엔지니어만 읽을 수 있다.
+// 공지는 하루 몇 건 수준이라 목록은 한 번에 읽고 화면에서 거른다(filterBulletins).
+
+export type SbListItem = {
+  id: string;
+  doc_no: string;
+  title: string;
+  kind: string;
+  published_on: string | null;
+  products: string[];
+  cve_ids: string[];
+  max_cvss: number | null;
+  features: string[];
+  affected_count: number; // 해당 고객사 수
+  unknown_count: number; // 미확인 고객사 수
+};
+
+/** 공지 목록 + 고객사 판정 요약 (게시일 최신 순) */
+export async function listBulletins(): Promise<SbListItem[]> {
+  const supabase = await createClient();
+  const [{ data: bl, error: e1 }, verdicts] = await Promise.all([
+    supabase
+      .from("security_bulletins")
+      .select("id, doc_no, title, kind, published_on, products, cve_ids, max_cvss, features")
+      .order("published_on", { ascending: false, nullsFirst: false })
+      .order("doc_no", { ascending: false }),
+    readAllVerdictKeys(),
+  ]);
+  if (e1) throw new Error(`보안공지 조회 실패: ${e1.message}`);
+  // 공지 → 고객사 → 판정들 → 고객사 요약
+  const per = new Map<string, Map<string, string[]>>();
+  for (const v of verdicts) {
+    const m = per.get(v.bulletin_id) ?? new Map<string, string[]>();
+    m.set(v.customer_id, [...(m.get(v.customer_id) ?? []), v.status]);
+    per.set(v.bulletin_id, m);
+  }
+  return (bl ?? []).map((b) => {
+    const sums = [...(per.get(b.id)?.values() ?? [])].map((s) => customerStatus(s));
+    return {
+      ...b,
+      max_cvss: b.max_cvss === null ? null : Number(b.max_cvss),
+      affected_count: sums.filter((s) => s === "affected").length,
+      unknown_count: sums.filter((s) => s === "unknown").length,
+    };
+  });
+}
+
+/** 판정 전체의 열쇠·상태만 (목록 요약용). Supabase API 는 한 번에 1000행까지라 나눠 읽는다 */
+async function readAllVerdictKeys() {
+  const supabase = await createClient();
+  const out: { bulletin_id: string; customer_id: string; status: string }[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase
+      .from("security_verdicts")
+      .select("bulletin_id, customer_id, status")
+      .order("id")
+      .range(from, from + 999);
+    if (error) throw new Error(`판정 조회 실패: ${error.message}`);
+    out.push(...data);
+    if (data.length < 1000) return out;
+  }
+}
+
+export type SbDetail = {
+  id: string;
+  doc_no: string;
+  url: string;
+  title: string;
+  kind: string;
+  published_on: string | null;
+  modified_on: string | null;
+  products: string[];
+  summary: string | null;
+  cves: SbCve[];
+  max_cvss: number | null;
+  affected: SbAffected[];
+  features: string[];
+  apars: string[];
+  remediation: string | null;
+  workarounds: string | null;
+  target_fixes: string[];
+  analyst_note: string | null;
+  source: string;
+  collected_at: string;
+};
+
+export async function getBulletin(id: string): Promise<SbDetail | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null; // 주소에 이상한 값이 오면 조회하지 않고 "없음"
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("security_bulletins")
+    .select(
+      "id, doc_no, url, title, kind, published_on, modified_on, products, summary, cves, max_cvss, affected, features, apars, remediation, workarounds, target_fixes, analyst_note, source, collected_at",
+    )
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error(`보안공지 조회 실패: ${error.message}`);
+  if (!data) return null;
+  return {
+    ...data,
+    max_cvss: data.max_cvss === null ? null : Number(data.max_cvss),
+    cves: (data.cves ?? []) as SbCve[],
+    affected: (data.affected ?? []) as SbAffected[],
+  };
+}
+
+export type SbVerdict = {
+  id: string;
+  customer_id: string;
+  customer_name: string;
+  server_id: string | null;
+  server_name: string | null;
+  server_product: string | null;
+  server_version: string | null;
+  status: SbStatus;
+  reason: string | null;
+  how_to_check: string | null;
+  action_status: string | null;
+  source: string;
+  updated_at: string;
+  updated_by_name: string | null;
+};
+
+/** 공지 하나의 판정 전체 (고객사 이름 순, 그 안에서 서버 이름 순) */
+export async function listVerdicts(bulletinId: string): Promise<SbVerdict[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("security_verdicts")
+    .select(
+      "id, customer_id, server_id, status, reason, how_to_check, action_status, source, updated_at, customers(name), security_servers(server_name, product, version), profiles(name)",
+    )
+    .eq("bulletin_id", bulletinId);
+  if (error) throw new Error(`판정 조회 실패: ${error.message}`);
+  return (data ?? [])
+    .map((v) => ({
+      id: v.id,
+      customer_id: v.customer_id,
+      customer_name: v.customers?.name ?? "(고객사 없음)",
+      server_id: v.server_id,
+      server_name: v.security_servers?.server_name ?? null,
+      server_product: v.security_servers?.product ?? null,
+      server_version: v.security_servers?.version ?? null,
+      status: v.status as SbStatus,
+      reason: v.reason,
+      how_to_check: v.how_to_check,
+      action_status: v.action_status,
+      source: v.source,
+      updated_at: v.updated_at,
+      updated_by_name: v.profiles?.name ?? null,
+    }))
+    .sort((a, b) => a.customer_name.localeCompare(b.customer_name, "ko") || (a.server_name ?? "").localeCompare(b.server_name ?? ""));
+}
+
+export type SbServerRow = {
+  id: string;
+  customer_id: string;
+  customer_name: string;
+  server_name: string;
+  product: string;
+  version: string | null;
+  edition: string | null;
+  features: string[] | null;
+  features_checked_on: string | null;
+  check_method: string | null;
+  note: string | null;
+  updated_at: string;
+};
+
+/** 판정용 서버 전체 (고객사 이름 순) */
+export async function listServers(): Promise<SbServerRow[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("security_servers")
+    .select("id, customer_id, server_name, product, version, edition, features, features_checked_on, check_method, note, updated_at, customers(name)");
+  if (error) throw new Error(`판정용 서버 조회 실패: ${error.message}`);
+  return (data ?? [])
+    .map(({ customers, ...s }) => ({ ...s, customer_name: customers?.name ?? "" }))
+    .sort((a, b) => a.customer_name.localeCompare(b.customer_name, "ko") || a.server_name.localeCompare(b.server_name));
+}
+
+/** 서버를 붙일 고객사 선택 목록 (계약 중인 곳만) */
+export async function listActiveCustomers(): Promise<{ id: string; name: string }[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("customers").select("id, name").eq("status", "active").order("name");
+  if (error) throw new Error(`고객사 조회 실패: ${error.message}`);
+  return data ?? [];
+}

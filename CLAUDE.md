@@ -48,7 +48,7 @@ src/lib/supabase/               server(RLS) / admin(service_role, 권한 확인 
 src/lib/crypto.ts               IP·계정 AES-256-GCM (ENCRYPTION_KEY). scripts/import/load.mjs에도 같은 형식
 src/lib/notify.ts, events.ts    알림 (시스템 + 메일 Resend + 카카오워크 + Slack, 키 없으면 skipped 기록)
 src/lib/format.ts               한국 시간 표시·todayKst·requestTime
-src/app/(app)/                  로그인 후 화면: customers, schedule, reports, issues, kb, workload, admin/users, notifications, account
+src/app/(app)/                  로그인 후 화면: customers, schedule, reports, issues, kb, security(보안공지), workload, admin/users, notifications, account
 src/app/api/files/[kind]/[id]   파일 다운로드 (RLS로 행 조회 성공 시 60초 서명 URL)
 src/app/api/cron/daily          정기 알림 (CRON_SECRET)
 supabase/migrations/            DB 스키마·RLS의 유일한 출처

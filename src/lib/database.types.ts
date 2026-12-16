@@ -1347,6 +1347,218 @@ export type Database = {
           },
         ]
       }
+      security_bulletins: {
+        Row: {
+          affected: NonNullable<Json>
+          analyst_note: string | null
+          apars: string[]
+          collected_at: string
+          cve_ids: string[]
+          cves: NonNullable<Json>
+          doc_no: string
+          features: string[]
+          id: string
+          kind: string
+          max_cvss: number | null
+          modified_on: string | null
+          products: string[]
+          published_on: string | null
+          raw_text: string | null
+          remediation: string | null
+          source: string
+          summary: string | null
+          target_fixes: string[]
+          title: string
+          updated_at: string
+          url: string
+          vendor: string
+          workarounds: string | null
+        }
+        Insert: {
+          affected?: NonNullable<Json>
+          analyst_note?: string | null
+          apars?: string[]
+          collected_at?: string
+          cve_ids?: string[]
+          cves?: NonNullable<Json>
+          doc_no: string
+          features?: string[]
+          id?: string
+          kind?: string
+          max_cvss?: number | null
+          modified_on?: string | null
+          products?: string[]
+          published_on?: string | null
+          raw_text?: string | null
+          remediation?: string | null
+          source?: string
+          summary?: string | null
+          target_fixes?: string[]
+          title: string
+          updated_at?: string
+          url: string
+          vendor?: string
+          workarounds?: string | null
+        }
+        Update: {
+          affected?: NonNullable<Json>
+          analyst_note?: string | null
+          apars?: string[]
+          collected_at?: string
+          cve_ids?: string[]
+          cves?: NonNullable<Json>
+          doc_no?: string
+          features?: string[]
+          id?: string
+          kind?: string
+          max_cvss?: number | null
+          modified_on?: string | null
+          products?: string[]
+          published_on?: string | null
+          raw_text?: string | null
+          remediation?: string | null
+          source?: string
+          summary?: string | null
+          target_fixes?: string[]
+          title?: string
+          updated_at?: string
+          url?: string
+          vendor?: string
+          workarounds?: string | null
+        }
+        Relationships: []
+      }
+      security_servers: {
+        Row: {
+          check_method: string | null
+          customer_id: string
+          edition: string | null
+          features: string[] | null
+          features_checked_on: string | null
+          id: string
+          note: string | null
+          product: string
+          server_name: string
+          updated_at: string
+          updated_by: string | null
+          version: string | null
+        }
+        Insert: {
+          check_method?: string | null
+          customer_id: string
+          edition?: string | null
+          features?: string[] | null
+          features_checked_on?: string | null
+          id?: string
+          note?: string | null
+          product: string
+          server_name: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: string | null
+        }
+        Update: {
+          check_method?: string | null
+          customer_id?: string
+          edition?: string | null
+          features?: string[] | null
+          features_checked_on?: string | null
+          id?: string
+          note?: string | null
+          product?: string
+          server_name?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "security_servers_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "security_servers_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      security_verdicts: {
+        Row: {
+          action_status: string | null
+          bulletin_id: string
+          customer_id: string
+          how_to_check: string | null
+          id: string
+          reason: string | null
+          server_id: string | null
+          source: string
+          status: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          action_status?: string | null
+          bulletin_id: string
+          customer_id: string
+          how_to_check?: string | null
+          id?: string
+          reason?: string | null
+          server_id?: string | null
+          source?: string
+          status: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          action_status?: string | null
+          bulletin_id?: string
+          customer_id?: string
+          how_to_check?: string | null
+          id?: string
+          reason?: string | null
+          server_id?: string | null
+          source?: string
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "security_verdicts_bulletin_id_fkey"
+            columns: ["bulletin_id"]
+            isOneToOne: false
+            referencedRelation: "security_bulletins"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "security_verdicts_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "security_verdicts_server_id_fkey"
+            columns: ["server_id"]
+            isOneToOne: false
+            referencedRelation: "security_servers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "security_verdicts_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       staff: {
         Row: {
           created_at: string
@@ -1574,6 +1786,13 @@ export type Database = {
           updated: number
         }[]
       }
+      load_security_bulletin: {
+        Args: { p: Json }
+        Returns: {
+          id: string
+          inserted: boolean
+        }[]
+      }
       release_note_flatten: { Args: { p_children: Json }; Returns: string }
       search_kb: {
         Args: { lim?: number; published_only?: boolean; q: string }
@@ -1581,6 +1800,15 @@ export type Database = {
           hits: number
           id: string
           similarity: number
+        }[]
+      }
+      sync_security_verdicts: {
+        Args: { p_bulletin_ids: string[]; p_customer_id?: string; p_rows: Json }
+        Returns: {
+          deleted: number
+          inserted: number
+          kept_manual: number
+          updated: number
         }[]
       }
     }
