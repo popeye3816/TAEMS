@@ -10,7 +10,9 @@
 //                          bulletins-collect.mjs 가 공지 페이지를 받아 분석·판정한다.
 //        iFix·수정 파일  → APAR 로 이미 들어간 공지와 잇는다 (보고만, DB 는 바꾸지 않음 — 공지 페이지를 다시 받으면 APAR 가 갱신된다)
 //        그 밖의 안내    → 보고만 (보안공지 아님)
-//   3. 처리한 메일 id 를 .import/bulletins/mail/처리기록.txt 에, 분류 결과를 .import/bulletins/mail/분류기록.md 에 남긴다.
+//   3. 메일 속 문서 링크를 모두 DB security_mail_items 에 넣는다 → 보안공지 화면 "최근 IBM 알림" 칸 (2026-12-18 추가).
+//      관련 공지를 못 찾은 수정본은 다음 실행 때 APAR 로 다시 찾아 잇는다.
+//   4. 처리한 메일 id 를 .import/bulletins/mail/처리기록.txt 에, 분류 결과를 .import/bulletins/mail/분류기록.md 에 남긴다.
 //
 // 사용법 (저장소 폴더에서)
 //   node --env-file=.env.local scripts/import/bulletins-mail.mjs            미리보기 (파일·DB 를 바꾸지 않음)
@@ -18,7 +20,7 @@
 //   ... --dir <폴더>     메일 폴더 (기본 .import/bulletins). 시험할 때 임시 폴더를 준다
 //   ... --no-db          DB 를 읽지도 쓰지도 않는다 (이미 아는 공지 = 번호 파일뿐, 시험용)
 //
-// 실행 계정: 이 PC 의 일반 사용자. DB 는 .env 파일의 service_role 키로 읽기(공지 번호·APAR)와 수집 기록 한 줄 쓰기만 한다.
+// 실행 계정: 이 PC 의 일반 사용자. DB 는 .env 파일의 service_role 키로 읽기(공지 번호·APAR), 최근 IBM 알림 넣기·관련 공지 잇기, 수집 기록 한 줄 쓰기만 한다.
 // 종료 코드: 0 정상(새 메일이 없어도), 1 실패, 2 사용법 오류.
 // 시험: node --test scripts/tests/security-mail.test.mjs (분류 규칙), scripts/tests/bulletins-mail.test.mjs (이 스크립트)
 
@@ -26,7 +28,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from
 import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { parseDocNoList } from "../../src/lib/security-bulletins.ts";
-import { classifyMails, parseSavedMail, reportMarkdown } from "../../src/lib/security-mail.ts";
+import { classifyMails, mailItemRows, parseSavedMail, reportMarkdown } from "../../src/lib/security-mail.ts";
 
 const HELP = `IBM 알림 메일 분류 → 새 보안공지 번호를 번호 파일에 더함
   node --env-file=<.env 파일> scripts/import/bulletins-mail.mjs [--apply] [--dir <폴더>] [--no-db]
@@ -65,6 +67,26 @@ function readLines(path) {
   return new Set(
     readFileSync(path, "utf8").replace(/^﻿/, "").split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#")),
   );
+}
+
+/**
+ * 관련 공지를 못 찾았던 수정본 줄에 공지 번호를 채운다.
+ * 왜: 수정본 메일이 공지보다 먼저 오거나, 공지가 같은 날 수집 단계(이 스크립트 다음)에서야 들어오면 넣을 때는 공지를 모른다.
+ *     다음 실행 때 DB 의 APAR 로 다시 찾아 잇는다 (메일이 없는 날에도 돈다).
+ * 실패해도 화면에 "관련 공지" 링크만 빠질 뿐이라 경고만 한다.
+ */
+async function linkLaterBulletins(db, aparToDoc) {
+  const { data, error } = await db.from("security_mail_items").select("url, apar").is("doc_no", null).not("apar", "is", null);
+  if (error) return console.warn(`경고: 관련 공지 잇기를 건너뜁니다: ${error.message}`);
+  let linked = 0;
+  for (const r of data) {
+    const doc = aparToDoc.get(String(r.apar).toUpperCase());
+    if (!doc) continue;
+    const { error: e } = await db.from("security_mail_items").update({ doc_no: doc }).eq("url", r.url).is("doc_no", null);
+    if (e) console.warn(`경고: ${r.apar} 공지 잇기 실패: ${e.message}`);
+    else linked++;
+  }
+  if (linked) console.log(`최근 IBM 알림: 수정본 ${linked}건을 나중에 들어온 공지와 이었습니다`);
 }
 
 async function main() {
@@ -119,6 +141,18 @@ async function main() {
     // 기존 파일이 줄바꿈 없이 끝났으면 한 줄 띄워서 붙인다
     const prev = existsSync(listFile) ? readFileSync(listFile, "utf8") : "";
     appendFileSync(listFile, head + (prev && !prev.endsWith("\n") ? "\n" : "") + lines.join("\n") + "\n", "utf8");
+  }
+  // 화면 "최근 IBM 알림" 칸 (security_mail_items). 처리기록보다 먼저 넣는다:
+  //   넣기가 실패하면 여기서 멈춰(종료 코드 1) 처리기록에 남기지 않으므로, 다음 실행 때 같은 메일을 다시 넣는다.
+  //   같은 url 은 건너뛰므로(ignoreDuplicates) 다시 넣어도 줄이 늘지 않고, 번호 파일도 이미 아는 번호라 다시 더하지 않는다.
+  if (db) {
+    const rows = mailItemRows(mails, aparToDoc);
+    if (rows.length) {
+      const { error } = await db.from("security_mail_items").upsert(rows, { onConflict: "url", ignoreDuplicates: true });
+      if (error) throw new Error(`최근 IBM 알림을 DB 에 넣지 못했습니다(다음 실행 때 다시 넣습니다): ${error.message}`);
+    }
+    await linkLaterBulletins(db, aparToDoc);
+    console.log(`최근 IBM 알림: 문서 ${rows.length}건 확인 (이미 있던 주소는 건너뜀)`);
   }
   if (mails.length) appendFileSync(doneFile, mails.map((m) => `${m.id}\n`).join(""), "utf8");
   if (mails.length) appendFileSync(reportFile, md + "\n", "utf8");

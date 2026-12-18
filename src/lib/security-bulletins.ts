@@ -762,6 +762,26 @@ export function cvssLevel(score: number | null | undefined): { key: "critical" |
 
 // ── 수집 상태 (화면 위쪽 "마지막 확인", 2026-12-18) ─────────────────────────
 
+/** 화면 "최근 IBM 알림" 한 줄 (DB security_mail_items, 2026-12-18). 메일 분류 스크립트가 넣는다. */
+export type SbMailItem = {
+  url: string;
+  received_at: string;
+  kind: string; // bulletin | ifix | info
+  title: string;
+  apar: string | null;
+  doc_no: string | null; // 관련 보안공지 문서 번호 (없으면 null)
+};
+
+/** 종류 이름표. 모르는 값은 "안내"로 (보안공지로 잘못 보이지 않게) */
+export function sbMailKindLabel(kind: string): { label: string; tone: "red" | "blue" | "slate" } {
+  if (kind === "bulletin") return { label: "보안공지", tone: "red" };
+  if (kind === "ifix") return { label: "수정본", tone: "blue" };
+  return { label: "안내", tone: "slate" };
+}
+
+// 화면에 처음부터 펼쳐 보일 줄 수. 나머지는 "더 보기"로 접는다 (목록 위쪽을 너무 차지하지 않게)
+export const SB_MAIL_VISIBLE = 6;
+
 export type SbCollectRun = { ran_at: string; source: string; ok: boolean; new_count: number; summary: string };
 
 // 매일 08:30 에 돌고 실패하면 10분 간격으로 3번 더 하므로, 마지막 성공이 이보다 오래되면 하루를 건너뛴 것이다

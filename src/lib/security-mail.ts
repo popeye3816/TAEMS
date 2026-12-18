@@ -161,6 +161,46 @@ export function classifyMails(mails: SavedMail[], known: Set<string>, aparToDoc:
   return r;
 }
 
+/** 화면 "최근 IBM 알림" 칸에 넣을 한 줄 (DB security_mail_items 와 같은 모양). */
+export type MailItemRow = {
+  url: string;
+  received_at: string; // 이 문서가 처음 실린 메일을 받은 시각 (ISO)
+  kind: MailItemKind;
+  category: string;
+  title: string;
+  node: string | null;
+  apar: string | null;
+  doc_no: string | null; // 관련 보안공지 번호: 보안공지는 자기 번호, 수정본은 APAR 로 찾은 공지, 못 찾으면 null
+};
+
+/**
+ * 메일들 속 문서 링크를 화면 표시용 줄로 만든다 (2026-12-18).
+ * 인자: mails — 저장해 둔 메일들, aparToDoc — APAR → 공지 문서 번호 (classifyMails 와 같은 것)
+ * 돌려주는 값: 문서 주소마다 한 줄. 같은 주소가 여러 메일에 나오면 가장 먼저 받은 메일 것으로 남긴다
+ *             (DB 에도 url 이 하나뿐이라, 늦게 받은 메일이 날짜를 덮지 않게).
+ * 제목은 DB 칸 길이(1000자)에 맞춰 자른다.
+ */
+export function mailItemRows(mails: SavedMail[], aparToDoc: Map<string, string>): MailItemRow[] {
+  const out = new Map<string, MailItemRow>();
+  for (const mail of [...mails].sort((a, b) => a.received.localeCompare(b.received))) {
+    for (const it of parseNotificationMail(mail.html)) {
+      if (out.has(it.url)) continue;
+      const doc = it.kind === "bulletin" ? it.node : it.apar ? (aparToDoc.get(it.apar) ?? null) : null;
+      out.set(it.url, {
+        url: it.url,
+        received_at: mail.received,
+        kind: it.kind,
+        category: it.category.slice(0, 100),
+        title: (it.title || it.url).slice(0, 1000),
+        node: it.node,
+        apar: it.apar,
+        doc_no: doc,
+      });
+    }
+  }
+  return [...out.values()];
+}
+
 /** 분류 결과를 사람이 읽는 Markdown 으로 (기록 파일·로그용). */
 export function reportMarkdown(r: MailReport, day: string, mailCount: number): string {
   const L = [`## ${day} 메일 분류 (IBM 알림 ${mailCount}통)`, ""];

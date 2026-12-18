@@ -9,11 +9,22 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import clsx from "clsx";
-import { AlertTriangle, CheckCircle2, Server, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ExternalLink, Server, X } from "lucide-react";
 import { requireRole } from "@/lib/auth";
 import { pathRoles } from "@/lib/roles";
-import { listBulletins, listCollectRuns } from "@/lib/security-db";
-import { SB_CVSS_STEPS, SB_PRODUCT_LABEL, collectStatus, filterBulletins, sbHref, type SbCollectStatus, type SbQuery } from "@/lib/security-bulletins";
+import { listBulletins, listCollectRuns, listMailItems, type SbListItem } from "@/lib/security-db";
+import {
+  SB_CVSS_STEPS,
+  SB_MAIL_VISIBLE,
+  SB_PRODUCT_LABEL,
+  collectStatus,
+  filterBulletins,
+  sbHref,
+  sbMailKindLabel,
+  type SbCollectStatus,
+  type SbMailItem,
+  type SbQuery,
+} from "@/lib/security-bulletins";
 import { formatDateTime, requestTime } from "@/lib/format";
 import { oneOf } from "@/lib/kb-fields";
 import { ContentSkeleton, PageHeader } from "@/components/page-header";
@@ -55,12 +66,13 @@ async function BulletinList({ searchParams }: Pick<Props, "searchParams">) {
     cvss: oneOf(SB_CVSS_STEPS, p(sp.cvss)),
     affected: p(sp.affected) === "1" ? "1" : undefined,
   };
-  const [all, runs] = await Promise.all([listBulletins(), listCollectRuns()]);
+  const [all, runs, mailItems] = await Promise.all([listBulletins(), listCollectRuns(), listMailItems()]);
   const status = collectStatus(runs, requestTime());
   if (all.length === 0) {
     return (
       <div className="space-y-4">
         <CollectStatusBar status={status} />
+        <RecentMailItems items={mailItems} bulletins={all} />
         <p className="card p-8 text-center text-sm text-slate-500">
           아직 수집된 보안공지가 없습니다. 매일 자동 수집(작업 스케줄러 TaemsSecurityBulletinDaily)이 돌았는지, 운영가이드 15절을 확인하세요.
         </p>
@@ -73,6 +85,7 @@ async function BulletinList({ searchParams }: Pick<Props, "searchParams">) {
   return (
     <div className="space-y-4">
       <CollectStatusBar status={status} />
+      <RecentMailItems items={mailItems} bulletins={all} />
       <form className="card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5" action="/security">
         <label className={clsx(label, "lg:col-span-2")}>
           검색 (제목·문서 번호·CVE)
@@ -212,5 +225,83 @@ function CollectStatusBar({ status }: { status: SbCollectStatus }) {
       )}
       {message && <span className="basis-full">{message}</span>}
     </div>
+  );
+}
+
+const TONE = {
+  red: "bg-red-50 text-red-700 ring-red-200",
+  blue: "bg-blue-50 text-blue-800 ring-blue-200",
+  slate: "bg-slate-100 text-slate-600 ring-slate-200",
+} as const;
+
+/**
+ * "최근 IBM 알림" 칸 (2026-12-18): IBM 이 보낸 알림 메일 속 문서를 받은 순서대로 보인다.
+ * 왜: 아래 목록은 보안공지만 보여서, IBM 이 수정본(iFix)·안내만 보낸 날에는 화면이 그대로라 수집이 멈춘 것처럼 보였다.
+ * 보안공지·수정본은 관련 공지(시스템에 있으면)로 바로 가는 링크를 단다. 앞 SB_MAIL_VISIBLE 줄만 펼치고 나머지는 접는다.
+ */
+function RecentMailItems({ items, bulletins }: { items: SbMailItem[]; bulletins: SbListItem[] }) {
+  const byDoc = new Map(bulletins.map((b) => [b.doc_no, b]));
+  const head = items.slice(0, SB_MAIL_VISIBLE);
+  const rest = items.slice(SB_MAIL_VISIBLE);
+  return (
+    <section className="card p-4" aria-labelledby="recent-ibm-mail">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h2 id="recent-ibm-mail" className="text-sm font-semibold text-slate-800">최근 IBM 알림</h2>
+        <p className="text-xs text-slate-500">IBM 알림 메일 속 문서 (보안공지·수정본·안내). 이 가운데 보안공지만 아래 목록에 들어갑니다.</p>
+      </div>
+      {items.length === 0 ? (
+        <p className="mt-2 text-sm text-slate-500">아직 분류한 IBM 알림 메일이 없습니다. 매일 08:18 메일 저장, 08:30 분류 뒤에 채워집니다.</p>
+      ) : (
+        <>
+          <MailItemList items={head} byDoc={byDoc} />
+          {rest.length > 0 && (
+            <details className="mt-1">
+              <summary className="cursor-pointer text-xs text-blue-800 hover:underline">이전 알림 {rest.length}건 더 보기</summary>
+              <MailItemList items={rest} byDoc={byDoc} />
+            </details>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+function MailItemList({ items, byDoc }: { items: SbMailItem[]; byDoc: Map<string, SbListItem> }) {
+  return (
+    <ul className="mt-2 divide-y divide-slate-100 text-sm">
+      {items.map((it) => {
+        const kind = sbMailKindLabel(it.kind);
+        const related = it.doc_no ? byDoc.get(it.doc_no) : undefined;
+        return (
+          <li key={it.url} className="grid gap-x-3 gap-y-0.5 py-1.5 sm:grid-cols-[8.5rem_4.5rem_minmax(0,1fr)]">
+            <span className="whitespace-nowrap text-xs tabular-nums text-slate-500 sm:text-sm">{formatDateTime(it.received_at)}</span>
+            <span>
+              <span className={clsx("inline-block rounded px-1.5 py-0.5 text-xs ring-1 ring-inset", TONE[kind.tone])}>{kind.label}</span>
+            </span>
+            <span className="min-w-0">
+              {/* 원문은 IBM 사이트라 새 탭으로 연다 */}
+              <a href={it.url} target="_blank" rel="noopener noreferrer" className="break-words text-slate-800 hover:text-blue-800 hover:underline" lang="en">
+                {it.title}
+                <ExternalLink className="ml-1 inline size-3 text-slate-400" aria-label="IBM 원문 (새 탭)" />
+              </a>
+              {(related || it.apar) && (
+                <span className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-slate-500">
+                  {it.apar && <span className="font-mono">{it.apar}</span>}
+                  {related ? (
+                    <span>
+                      {/* 보안공지 줄은 자기 자신, 수정본 줄은 그 APAR 가 적힌 공지 */}
+                      {it.kind === "bulletin" ? "판정 보기" : "관련 공지"}:{" "}
+                      <Link href={`/security/${related.id}`} className="text-blue-800 hover:underline">{related.ko_title}</Link>
+                    </span>
+                  ) : (
+                    it.kind === "ifix" && <span>관련 공지가 시스템에 없음 (예전 공지)</span>
+                  )}
+                </span>
+              )}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

@@ -28,6 +28,7 @@
     "test:kbload": "node --test scripts/tests/kb-load.test.mjs",
     "test:kbmd": "node --test scripts/tests/kb-markdown.test.mjs",
     "test:securitymail": "node --test scripts/tests/security-mail.test.mjs scripts/tests/bulletins-mail.test.mjs",
+    "test:securitymail-db": "node --env-file=.env.development.local --test scripts/tests/bulletins-mail-db.test.mjs",
     "test:customer": "node --test scripts/tests/customer-contract.test.mjs",
     "test:releases": "node --test scripts/tests/release-notes.test.mjs",
     "test:security": "node --test scripts/tests/security-bulletins.test.mjs",

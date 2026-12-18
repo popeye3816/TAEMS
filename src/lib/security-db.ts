@@ -1,6 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import { customerStatus, displayKoreanTitle, type SbAffected, type SbCollectRun, type SbCve, type SbStatus } from "@/lib/security-bulletins";
+import { customerStatus, displayKoreanTitle, type SbAffected, type SbCollectRun, type SbCve, type SbMailItem, type SbStatus } from "@/lib/security-bulletins";
 
 // 보안공지 조회 (서버 전용). 로그인한 사람의 권한(RLS)으로 실행되며, 관리자·엔지니어만 읽을 수 있다.
 // 공지는 하루 몇 건 수준이라 목록은 한 번에 읽고 화면에서 거른다(filterBulletins).
@@ -63,6 +63,22 @@ export async function listCollectRuns(): Promise<SbCollectRun[]> {
     .select("ran_at, source, ok, new_count, summary")
     .order("ran_at", { ascending: false })
     .limit(30);
+  if (error) return [];
+  return data;
+}
+
+/**
+ * 최근 IBM 알림 (화면 "최근 IBM 알림" 칸). 받은 시각 새것부터 40줄 — 하루 몇 건이라 1~2주치.
+ * 표가 아직 없거나 읽기 실패면 빈 목록 — 목록 화면 전체가 멈추지 않게 한다.
+ */
+export async function listMailItems(): Promise<SbMailItem[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("security_mail_items")
+    .select("url, received_at, kind, title, apar, doc_no")
+    .order("received_at", { ascending: false })
+    .order("title")
+    .limit(40);
   if (error) return [];
   return data;
 }

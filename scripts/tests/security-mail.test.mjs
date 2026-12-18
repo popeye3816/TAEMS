@@ -12,6 +12,7 @@ import {
   classifyMails,
   findApar,
   kindOf,
+  mailItemRows,
   parseNotificationMail,
   parseSavedMail,
   reportMarkdown,
@@ -172,4 +173,52 @@ test("parseSavedMail: 모양이 다르면 무엇이 빠졌는지 알려 준다",
   assert.throws(() => parseSavedMail("a.html", '<!-- {"id":"X"} -->\n<p>x</p>'), /id·received·html 이 필요합니다/);
   assert.throws(() => parseSavedMail("a.html", '<!-- {"id":"X","received":"r"} -->\n   '), /html 이 필요합니다/); // 본문 없음
   assert.throws(() => parseSavedMail("a.json", "{ 깨짐"), SyntaxError);
+});
+
+// ── 최근 IBM 알림 (화면 칸, 2026-12-18) ─────────────────────────────────
+
+import { sbMailKindLabel } from "../../src/lib/security-bulletins.ts";
+
+const APAR_MAP = new Map([["DT506428", "7300764"], ["DT508963", "7300800"], ["DT507377", "7300776"], ["DT508542", "7300780"]]);
+
+test("mailItemRows: 세 통의 문서가 주소마다 한 줄, 종류별 수와 관련 공지 번호", () => {
+  const rows = mailItemRows([info, digest, flash], APAR_MAP);
+  const count = (k) => rows.filter((r) => r.kind === k).length;
+  assert.equal(rows.length, 11); // 보안공지 1 + 수정본 8 + 안내 2
+  assert.deepEqual([count("bulletin"), count("ifix"), count("info")], [1, 8, 2]);
+  assert.equal(new Set(rows.map((r) => r.url)).size, rows.length);
+  // 보안공지는 자기 번호, 수정본은 APAR 로 찾은 공지, 못 찾거나 APAR 가 없으면 null
+  assert.equal(rows.find((r) => r.kind === "bulletin").doc_no, "7300800");
+  const byApar = Object.fromEntries(rows.filter((r) => r.apar).map((r) => [r.apar, r.doc_no]));
+  assert.deepEqual(byApar, { DT506428: "7300764", DT508963: "7300800", DT507377: "7300776", DT508542: "7300780", DT509945: null });
+  assert.ok(rows.filter((r) => r.kind === "info").every((r) => r.doc_no === null && r.apar === null));
+  // 받은 시각은 그 문서가 실린 메일 것 (DB 칸 그대로)
+  assert.equal(rows.find((r) => r.kind === "bulletin").received_at, flash.received);
+  assert.ok(rows.filter((r) => r.kind === "ifix").every((r) => r.received_at === digest.received));
+});
+
+test("mailItemRows: 같은 문서가 두 메일에 있으면 먼저 받은 메일 날짜 한 줄 (넣는 순서와 무관)", () => {
+  const later = { ...flash, id: "again", received: "2026-12-17T00:00:00Z" };
+  for (const order of [[later, flash], [flash, later]]) {
+    const rows = mailItemRows(order, new Map());
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].received_at, "2026-12-15T21:01:48Z");
+  }
+});
+
+test("mailItemRows: 경계 — 메일 없음·문서 링크 없는 메일은 빈 목록, 긴 제목은 1000자로 자른다", () => {
+  assert.deepEqual(mailItemRows([], new Map()), []);
+  assert.deepEqual(mailItemRows([{ id: "x", received: "2026-12-18T00:00:00Z", subject: "", html: "<p>본문만</p>" }], new Map()), []);
+  const long = "A".repeat(1500);
+  const html = `<a href="https://www.ibm.com/support/pages/node/1234567">Problem solving information: ${long}</a>`;
+  const [row] = mailItemRows([{ id: "y", received: "2026-12-18T00:00:00Z", subject: "", html }], new Map());
+  assert.equal(row.title.length, 1000);
+  assert.deepEqual([row.kind, row.node, row.category], ["info", "1234567", "Problem solving information"]);
+});
+
+test("sbMailKindLabel: 종류 이름표, 모르는 값은 '안내' (보안공지로 잘못 보이지 않게)", () => {
+  assert.deepEqual(sbMailKindLabel("bulletin"), { label: "보안공지", tone: "red" });
+  assert.deepEqual(sbMailKindLabel("ifix"), { label: "수정본", tone: "blue" });
+  assert.deepEqual(sbMailKindLabel("info"), { label: "안내", tone: "slate" });
+  assert.deepEqual(sbMailKindLabel("이상한값"), { label: "안내", tone: "slate" });
 });

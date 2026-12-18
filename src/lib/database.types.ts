@@ -1458,6 +1458,45 @@ export type Database = {
         }
         Relationships: []
       }
+      security_mail_items: {
+        Row: {
+          apar: string | null
+          category: string
+          created_at: string
+          doc_no: string | null
+          id: string
+          kind: string
+          node: string | null
+          received_at: string
+          title: string
+          url: string
+        }
+        Insert: {
+          apar?: string | null
+          category?: string
+          created_at?: string
+          doc_no?: string | null
+          id?: string
+          kind: string
+          node?: string | null
+          received_at: string
+          title: string
+          url: string
+        }
+        Update: {
+          apar?: string | null
+          category?: string
+          created_at?: string
+          doc_no?: string | null
+          id?: string
+          kind?: string
+          node?: string | null
+          received_at?: string
+          title?: string
+          url?: string
+        }
+        Relationships: []
+      }
       security_servers: {
         Row: {
           check_method: string | null
