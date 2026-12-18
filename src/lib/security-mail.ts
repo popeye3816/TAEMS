@@ -98,8 +98,33 @@ export function tidySubject(subject: string): string {
 
 // ── 여러 메일 한꺼번에 분류 ─────────────────────────────────────────────
 
-/** 저장해 둔 메일 한 통 (Claude 예약 작업이 회사 메일함에서 받아 .import/bulletins/mail/inbox/*.json 으로 저장). */
+/** 저장해 둔 메일 한 통 (Claude 예약 작업이 회사 메일함에서 받아 .import/bulletins/mail/inbox/ 에 저장). */
 export type SavedMail = { id: string; received: string; subject: string; html: string };
+
+/**
+ * 메일 파일 내용을 읽는다. 두 가지 모양을 받는다.
+ *   .json — { "id", "received", "subject", "html" }
+ *   .html — 첫 줄이 <!-- {"id":…,"received":…,"subject":…} --> 이고 그 아래가 메일 본문 HTML 그대로
+ *           (Claude 가 긴 HTML 을 JSON 문자열로 옮기다 따옴표·역슬래시가 깨지는 일을 피하려고 이 모양을 쓴다)
+ * 인자: name — 파일 이름(확장자로 모양을 정한다), text — 파일 내용
+ * 돌려주는 값: SavedMail
+ * 오류: 모양이 다르거나 id·received·html 이 없으면 Error (메시지에 무엇이 빠졌는지)
+ */
+export function parseSavedMail(name: string, text: string): SavedMail {
+  const body = text.replace(/^﻿/, "");
+  let m: Partial<SavedMail>;
+  if (name.toLowerCase().endsWith(".html")) {
+    const head = /^\s*<!--\s*(\{[\s\S]*?\})\s*-->\r?\n?/.exec(body);
+    if (!head) throw new Error("첫 줄에 <!-- {\"id\":…,\"received\":…,\"subject\":…} --> 가 없습니다");
+    m = { ...JSON.parse(head[1]), html: body.slice(head[0].length) };
+  } else {
+    m = JSON.parse(body);
+  }
+  if (!m?.id || !m.received || typeof m.html !== "string" || !m.html.trim()) {
+    throw new Error("id·received·html 이 필요합니다");
+  }
+  return { id: String(m.id), received: String(m.received), subject: String(m.subject ?? ""), html: m.html };
+}
 
 export type MailReport = {
   newBulletins: { node: string; title: string; received: string }[]; // 수집에 넘길 새 공지 번호

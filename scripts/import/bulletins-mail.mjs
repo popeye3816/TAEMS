@@ -2,8 +2,9 @@
 //
 // 흐름 (매일 자동)
 //   1. Claude 예약 작업 "【매일】IBM 보안공지 메일 저장" 이 회사 메일함(chlee@unipoint.co.kr)에서
-//      replyno@us.ibm.com 이 보낸 메일을 받아 .import/bulletins/mail/inbox/<받은시각>_<id앞8자>.json 으로 저장한다.
-//      ({ id, received, subject, html } — 메일을 읽는 일만 Claude 가 하고, 분류 규칙은 이 스크립트·src/lib/security-mail.ts 에 있다)
+//      replyno@us.ibm.com 이 보낸 메일을 받아 .import/bulletins/mail/inbox/<받은시각>_<id끝12자>.html 로 저장한다.
+//      (첫 줄 <!-- {"id","received","subject"} --> + 본문 HTML, 또는 .json — 모양은 parseSavedMail. 메일을 읽는 일만 Claude 가
+//       하고, 분류 규칙은 이 스크립트·src/lib/security-mail.ts 에 있다)
 //   2. 이 스크립트가 아직 처리하지 않은 메일을 읽어 분류한다.
 //        보안공지        → 시스템(DB)·번호 파일에 없으면 .import/bulletins/추가번호.txt 끝에 더한다 → 이어서 도는
 //                          bulletins-collect.mjs 가 공지 페이지를 받아 분석·판정한다.
@@ -25,7 +26,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from
 import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { parseDocNoList } from "../../src/lib/security-bulletins.ts";
-import { classifyMails, reportMarkdown } from "../../src/lib/security-mail.ts";
+import { classifyMails, parseSavedMail, reportMarkdown } from "../../src/lib/security-mail.ts";
 
 const HELP = `IBM 알림 메일 분류 → 새 보안공지 번호를 번호 파일에 더함
   node --env-file=<.env 파일> scripts/import/bulletins-mail.mjs [--apply] [--dir <폴더>] [--no-db]
@@ -69,22 +70,20 @@ function readLines(path) {
 async function main() {
   // 1. 아직 처리하지 않은 메일
   const done = readLines(doneFile);
-  const files = existsSync(inbox) ? readdirSync(inbox).filter((f) => f.endsWith(".json")).sort() : [];
+  const files = existsSync(inbox) ? readdirSync(inbox).filter((f) => /\.(json|html)$/i.test(f)).sort() : [];
   const mails = [];
+  const ids = new Set(); // 같은 메일이 .json·.html 로 두 번 저장돼도 한 번만
   for (const f of files) {
     let m;
     try {
-      m = JSON.parse(readFileSync(join(inbox, f), "utf8"));
+      m = parseSavedMail(f, readFileSync(join(inbox, f), "utf8"));
     } catch (e) {
       // 한 통이 깨져도 나머지는 처리한다. 깨진 파일은 다음에도 다시 알린다(처리기록에 안 넣음)
       console.warn(`경고: 메일 파일을 읽지 못했습니다(${f}): ${e.message}`);
       continue;
     }
-    if (!m?.id || typeof m.html !== "string" || !m.received) {
-      console.warn(`경고: 메일 파일 형식이 다릅니다(${f}) — id·received·html 이 필요합니다.`);
-      continue;
-    }
-    if (!done.has(m.id)) mails.push(m);
+    if (!done.has(m.id) && !ids.has(m.id)) mails.push(m);
+    ids.add(m.id);
   }
   console.log(`${apply ? "[적용]" : "[미리보기]"} 메일 폴더 ${inbox}: 전체 ${files.length}통, 새로 볼 메일 ${mails.length}통`);
 

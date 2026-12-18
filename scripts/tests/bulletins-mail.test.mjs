@@ -81,7 +81,7 @@ test("깨진 메일 파일은 경고하고 나머지는 처리한다", () =>
     const r = run("--dir", dir, "--no-db", "--apply");
     assert.equal(r.code, 0, r.out);
     assert.match(r.out, /경고: 메일 파일을 읽지 못했습니다\(broken\.json\)/);
-    assert.match(r.out, /경고: 메일 파일 형식이 다릅니다\(wrong\.json\)/);
+    assert.match(r.out, /경고: 메일 파일을 읽지 못했습니다\(wrong\.json\): id·received·html 이 필요합니다/);
     assert.match(r.out, /새로 볼 메일 3통/);
   }));
 
@@ -111,3 +111,14 @@ test("잘못 친 옵션·DB 정보 없음은 사용법과 함께 멈춘다", () 
   assert.equal(noEnv.status, 1);
   assert.match(noEnv.stderr, /DB 접속 정보가 없습니다.*--no-db/);
 });
+
+test(".html 모양(첫 줄 정보 + 본문 그대로)도 읽고, 같은 메일이 .json 과 .html 로 두 번 있어도 한 번만 센다", () =>
+  withMailDir((dir) => {
+    const m = JSON.parse(readFileSync(join(fixtures, "flash-20261215.json"), "utf8"));
+    const head = `<!-- ${JSON.stringify({ id: m.id, received: m.received, subject: m.subject })} -->\n`;
+    writeFileSync(join(dir, "mail", "inbox", "20261215-210148_same.html"), head + m.html, "utf8");
+    const r = run("--dir", dir, "--no-db");
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /전체 4통, 새로 볼 메일 3통/);
+    assert.match(r.out, /새 보안공지 1건/);
+  }));

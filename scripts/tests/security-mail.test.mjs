@@ -13,6 +13,7 @@ import {
   findApar,
   kindOf,
   parseNotificationMail,
+  parseSavedMail,
   reportMarkdown,
   tidySubject,
 } from "../../src/lib/security-mail.ts";
@@ -152,4 +153,23 @@ test("collectStatus: 기록이 없거나 메일 분류만 있으면 '수집 기�
   const s = collectStatus([run("2026-12-18T01:30:00Z", "mail", true)], NOW);
   assert.equal(s.level, "none");
   assert.equal(s.lastMail.source, "mail");
+});
+
+// ── 저장된 메일 파일 읽기 ───────────────────────────────────────────────
+
+test("parseSavedMail: .html 은 첫 줄 정보 + 본문 그대로, .json 은 그대로", () => {
+  const html = '<p>본문 "따옴표" \\ 역슬래시</p>';
+  const m = parseSavedMail("a.html", `<!-- {"id":"X1","received":"2026-12-18T00:00:00Z","subject":"제목"} -->\n${html}`);
+  assert.deepEqual(m, { id: "X1", received: "2026-12-18T00:00:00Z", subject: "제목", html });
+  // 메모장 BOM·CRLF 줄바꿈도 읽는다
+  const m2 = parseSavedMail("b.HTML", `\uFEFF<!-- {"id":"X2","received":"r"} -->\r\n<p>x</p>`);
+  assert.deepEqual([m2.id, m2.subject, m2.html], ["X2", "", "<p>x</p>"]);
+  assert.equal(parseSavedMail("c.json", JSON.stringify(flash)).id, flash.id);
+});
+
+test("parseSavedMail: 모양이 다르면 무엇이 빠졌는지 알려 준다", () => {
+  assert.throws(() => parseSavedMail("a.html", "<p>정보 줄 없음</p>"), /첫 줄에 <!-- \{"id"/);
+  assert.throws(() => parseSavedMail("a.html", '<!-- {"id":"X"} -->\n<p>x</p>'), /id·received·html 이 필요합니다/);
+  assert.throws(() => parseSavedMail("a.html", '<!-- {"id":"X","received":"r"} -->\n   '), /html 이 필요합니다/); // 본문 없음
+  assert.throws(() => parseSavedMail("a.json", "{ 깨짐"), SyntaxError);
 });

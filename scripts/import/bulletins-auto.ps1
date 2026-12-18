@@ -63,7 +63,8 @@ if (-not $RepoDir) { $RepoDir = (Resolve-Path (Join-Path $PSScriptRoot '..\..'))
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch { }
 
 Set-Location -LiteralPath $RepoDir
-$outPath = Join-Path $RepoDir $OutDir
+# 상대 경로면 저장소 기준, 절대 경로(C:\...)면 그대로 (2026-12-18: 절대 경로를 주면 저장소 경로 뒤에 붙여 잘못된 경로가 되던 것 수정)
+$outPath = if ([IO.Path]::IsPathRooted($OutDir)) { $OutDir } else { Join-Path $RepoDir $OutDir }
 $logDir = Join-Path $outPath 'logs'
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 $logFile = Join-Path $logDir ((Get-Date -Format 'yyyy-MM-dd') + '.log')
