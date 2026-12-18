@@ -759,3 +759,44 @@ export function cvssLevel(score: number | null | undefined): { key: "critical" |
   if (score > 0) return { key: "low", label: "낮음" };
   return { key: "none", label: "없음" };
 }
+
+// ── 수집 상태 (화면 위쪽 "마지막 확인", 2026-12-18) ─────────────────────────
+
+export type SbCollectRun = { ran_at: string; source: string; ok: boolean; new_count: number; summary: string };
+
+// 매일 08:30 에 돌고 실패하면 10분 간격으로 3번 더 하므로, 마지막 성공이 이보다 오래되면 하루를 건너뛴 것이다
+export const SB_STALE_HOURS = 36;
+
+export type SbCollectStatus = {
+  level: "ok" | "warn" | "none";
+  lastOk: SbCollectRun | null; // 마지막 성공한 수집
+  lastMail: SbCollectRun | null; // 마지막 메일 분류
+  message: string | null; // 경고 문구 (level 이 warn·none 일 때)
+};
+
+/**
+ * 수집 기록으로 화면에 보일 상태를 정한다.
+ * 인자: runs — 최근 기록(새것부터, collect·mail 섞여 있어도 된다), now — 지금 시각(밀리초)
+ * 판단: 수집 기록이 없음 → none / 가장 최근 수집이 실패 → warn(실패 요약) / 마지막 성공이 36시간보다 오래됨 → warn / 그 밖 ok
+ */
+export function collectStatus(runs: SbCollectRun[], now: number): SbCollectStatus {
+  const collects = runs.filter((r) => r.source === "collect");
+  const lastOk = collects.find((r) => r.ok) ?? null;
+  const lastMail = runs.find((r) => r.source === "mail") ?? null;
+  if (!collects.length) {
+    return { level: "none", lastOk, lastMail, message: "아직 수집 기록이 없습니다. 매일 자동 수집(작업 스케줄러 TaemsSecurityBulletinDaily)이 돌았는지 확인하세요." };
+  }
+  if (!collects[0].ok) {
+    return { level: "warn", lastOk, lastMail, message: `가장 최근 수집이 실패했습니다: ${collects[0].summary}` };
+  }
+  const hours = (now - new Date(lastOk!.ran_at).getTime()) / 3_600_000;
+  if (hours > SB_STALE_HOURS) {
+    return {
+      level: "warn",
+      lastOk,
+      lastMail,
+      message: `마지막 수집이 ${Math.floor(hours / 24)}일 넘게 지났습니다. 노트북이 꺼져 있었거나 인터넷이 끊겼을 수 있습니다. 작업 스케줄러 TaemsSecurityBulletinDaily 와 .import\\bulletins\\logs 를 확인하세요.`,
+    };
+  }
+  return { level: "ok", lastOk, lastMail, message: null };
+}

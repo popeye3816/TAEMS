@@ -6,7 +6,7 @@
   작업 이름: TaemsSecurityBulletinDaily
   - 지금 로그인한 사용자 계정으로, 로그인해 있을 때만 돈다 → 비밀번호를 저장하지 않는다. 관리자 권한도 필요 없다.
   - 정한 시각에 노트북이 꺼져 있었으면 다음에 켜졌을 때 한 번 돈다 (StartWhenAvailable).
-  - 30분 안에 끝나지 않으면 멈춘다 (보통 1분 안).
+  - 60분 안에 끝나지 않으면 멈춘다 (보통 1분 안. 인터넷 오류로 10분 간격 다시 시도를 3번 하면 30분 넘게 걸릴 수 있어 2026-12-18 에 30분 → 60분).
   기본 시각 08:30: IBM 공지는 미국 근무 시간(한국 밤~새벽)에 나오므로 출근 무렵이면 전날 공지가 모두 들어온다.
 
 .PARAMETER Action
@@ -65,7 +65,7 @@ switch ($Action) {
       -WorkingDirectory (Split-Path $script)
     $trigger = New-ScheduledTaskTrigger -Daily -At $At
     $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
-      -ExecutionTimeLimit (New-TimeSpan -Minutes 30) -MultipleInstances IgnoreNew
+      -ExecutionTimeLimit (New-TimeSpan -Minutes 60) -MultipleInstances IgnoreNew
     # Interactive: 로그인한 동안만 실행 → 비밀번호를 작업에 저장하지 않아도 된다
     $principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Limited
     Register-ScheduledTask -TaskName $TaskName -Action $taskAction -Trigger $trigger -Settings $settings -Principal $principal `

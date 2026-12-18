@@ -1431,6 +1431,33 @@ export type Database = {
         }
         Relationships: []
       }
+      security_collect_runs: {
+        Row: {
+          id: string
+          new_count: number
+          ok: boolean
+          ran_at: string
+          source: string
+          summary: string
+        }
+        Insert: {
+          id?: string
+          new_count?: number
+          ok: boolean
+          ran_at?: string
+          source: string
+          summary: string
+        }
+        Update: {
+          id?: string
+          new_count?: number
+          ok?: boolean
+          ran_at?: string
+          source?: string
+          summary?: string
+        }
+        Relationships: []
+      }
       security_servers: {
         Row: {
           check_method: string | null

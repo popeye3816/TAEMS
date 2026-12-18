@@ -107,6 +107,7 @@ async function main() {
 
   // 1. 후보 번호 모으기
   const candidates = new Map(); // 번호 → 어디서 왔는지
+  let csafOk = true; // 수집 기록(security_collect_runs)에 "CSAF 목록을 못 받음"을 남기기 위함
   try {
     const index = parseCsafIndex(await getText(CSAF_INDEX_URL, "csaf-index.html"));
     const recent = index.filter((x) => x.date && x.date >= since);
@@ -114,6 +115,7 @@ async function main() {
     for (const x of recent) candidates.set(x.doc_no, { from: "CSAF", date: x.date });
   } catch (e) {
     // 목록을 못 받아도 번호 파일·인자로 온 것은 처리한다 (CSAF 폴더가 잠시 안 될 수 있으므로)
+    csafOk = false;
     console.warn(`경고: CSAF 목록을 받지 못했습니다 — ${e.message}. 번호 파일·--nodes 로 온 것만 처리합니다.`);
   }
   if (existsSync(listFile)) {
@@ -133,6 +135,7 @@ async function main() {
   // 3. 공지 페이지 받아 분석 → 적재
   let loaded = 0;
   let failed = 0;
+  let inserted = 0; // 새로 넣은 공지 수 (덮어쓴 것 제외) — 수집 기록용
   for (const [n, c] of todo) {
     try {
       const b = parseBulletinHtml(await getText(bulletinUrl(n), `${n}.html`), n);
@@ -148,6 +151,7 @@ async function main() {
         const { data, error: e } = await db.rpc("load_security_bulletin", { p: row });
         if (e) throw new Error(e.message);
         console.log(`         → ${data[0].inserted ? "새로 넣음" : "덮어씀"}`);
+        if (data[0].inserted) inserted++;
       }
       loaded++;
     } catch (e) {
@@ -163,7 +167,19 @@ async function main() {
     console.log(`자동 판정: 공지 ${r.bulletins}건 × 서버 ${r.servers}대 → ${r.rows}줄 (새로 ${r.inserted}, 바뀜 ${r.updated}, 지움 ${r.deleted}, 사람 판정 유지 ${r.kept_manual})`);
   }
   console.log(`끝: 분석 ${loaded}건, 실패 ${failed}건${apply ? "" : " (미리보기라 DB 는 그대로)"}`);
-  return failed > 0 ? 1 : 0;
+
+  // 5. 수집 기록 한 줄 (화면의 "마지막 확인"). 적재할 때만. 인터넷이 아예 끊겨 DB 에도 못 닿으면 남기지 못한다 →
+  //    화면은 마지막 성공 시각이 오래됐다고 경고한다(src/lib/security-db.ts).
+  if (apply) {
+    const ok = failed === 0 && csafOk;
+    const summary =
+      `${csafOk ? `CSAF ${since} 이후` : "CSAF 목록을 받지 못함(번호 파일만)"} · 후보 ${candidates.size}건 · ` +
+      `새로 넣음 ${inserted}건 · 다시 받음 ${loaded - inserted}건 · 실패 ${failed}건`;
+    const { error: e } = await db.from("security_collect_runs").insert({ source: "collect", ok, new_count: inserted, summary });
+    // 기록이 실패해도 수집 자체는 끝났으므로 경고만 (마이그레이션 20261218000000 이 아직이면 여기서 걸린다)
+    if (e) console.warn(`경고: 수집 기록을 남기지 못했습니다: ${e.message}`);
+  }
+  return failed > 0 || (apply && !csafOk) ? 1 : 0;
 }
 
 // DB 에 접속한 뒤에는 process.exit() 로 바로 끝내지 않는다 (Windows Node 24 의 "Assertion failed … async.c" 비정상 종료 방지 —

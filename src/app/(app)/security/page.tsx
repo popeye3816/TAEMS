@@ -9,11 +9,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import clsx from "clsx";
-import { Server, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Server, X } from "lucide-react";
 import { requireRole } from "@/lib/auth";
 import { pathRoles } from "@/lib/roles";
-import { listBulletins } from "@/lib/security-db";
-import { SB_CVSS_STEPS, SB_PRODUCT_LABEL, filterBulletins, sbHref, type SbQuery } from "@/lib/security-bulletins";
+import { listBulletins, listCollectRuns } from "@/lib/security-db";
+import { SB_CVSS_STEPS, SB_PRODUCT_LABEL, collectStatus, filterBulletins, sbHref, type SbCollectStatus, type SbQuery } from "@/lib/security-bulletins";
+import { formatDateTime, requestTime } from "@/lib/format";
 import { oneOf } from "@/lib/kb-fields";
 import { ContentSkeleton, PageHeader } from "@/components/page-header";
 import { CvssBadge } from "./badges";
@@ -54,12 +55,16 @@ async function BulletinList({ searchParams }: Pick<Props, "searchParams">) {
     cvss: oneOf(SB_CVSS_STEPS, p(sp.cvss)),
     affected: p(sp.affected) === "1" ? "1" : undefined,
   };
-  const all = await listBulletins();
+  const [all, runs] = await Promise.all([listBulletins(), listCollectRuns()]);
+  const status = collectStatus(runs, requestTime());
   if (all.length === 0) {
     return (
-      <p className="card p-8 text-center text-sm text-slate-500">
-        아직 수집된 보안공지가 없습니다. 매일 자동 수집(작업 스케줄러 TaemsSecurityBulletinDaily)이 돌았는지, 운영가이드 15절을 확인하세요.
-      </p>
+      <div className="space-y-4">
+        <CollectStatusBar status={status} />
+        <p className="card p-8 text-center text-sm text-slate-500">
+          아직 수집된 보안공지가 없습니다. 매일 자동 수집(작업 스케줄러 TaemsSecurityBulletinDaily)이 돌았는지, 운영가이드 15절을 확인하세요.
+        </p>
+      </div>
     );
   }
   const list = filterBulletins(all, query);
@@ -67,6 +72,7 @@ async function BulletinList({ searchParams }: Pick<Props, "searchParams">) {
 
   return (
     <div className="space-y-4">
+      <CollectStatusBar status={status} />
       <form className="card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5" action="/security">
         <label className={clsx(label, "lg:col-span-2")}>
           검색 (제목·문서 번호·CVE)
@@ -173,6 +179,38 @@ function ActiveFilters({ query }: { query: SbQuery }) {
         </Link>
       ))}
       <Link href="/security" className="text-blue-800 hover:underline">조건 모두 지우기</Link>
+    </div>
+  );
+}
+
+/**
+ * 화면 위쪽 한 줄: 마지막으로 IBM 공지를 확인한 시각과 결과, 마지막 메일 분류 (2026-12-18).
+ * 왜: 새 공지가 없는 것인지 수집이 멈춘 것인지 화면만 보고 알 수 있게. 수집이 실패했거나 36시간 넘게 없으면 노란 경고.
+ */
+function CollectStatusBar({ status }: { status: SbCollectStatus }) {
+  const { level, lastOk, lastMail, message } = status;
+  return (
+    <div
+      role="status"
+      className={clsx(
+        "card flex flex-wrap items-start gap-x-4 gap-y-1 px-4 py-2.5 text-sm",
+        level === "ok" ? "text-slate-600" : "border-amber-300 bg-amber-50 text-amber-900",
+      )}
+    >
+      <span className="inline-flex items-center gap-1.5 font-medium">
+        {level === "ok" ? (
+          <CheckCircle2 className="size-4 text-emerald-600" aria-hidden />
+        ) : (
+          <AlertTriangle className="size-4 text-amber-600" aria-hidden />
+        )}
+        {lastOk ? <>마지막 확인 {formatDateTime(lastOk.ran_at)} · 새 공지 {lastOk.new_count}건</> : "수집 기록 없음"}
+      </span>
+      {lastMail && (
+        <span>
+          메일 분류 {formatDateTime(lastMail.ran_at)} · {lastMail.summary}
+        </span>
+      )}
+      {message && <span className="basis-full">{message}</span>}
     </div>
   );
 }

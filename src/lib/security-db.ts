@@ -1,6 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import { customerStatus, displayKoreanTitle, type SbAffected, type SbCve, type SbStatus } from "@/lib/security-bulletins";
+import { customerStatus, displayKoreanTitle, type SbAffected, type SbCollectRun, type SbCve, type SbStatus } from "@/lib/security-bulletins";
 
 // 보안공지 조회 (서버 전용). 로그인한 사람의 권한(RLS)으로 실행되며, 관리자·엔지니어만 읽을 수 있다.
 // 공지는 하루 몇 건 수준이라 목록은 한 번에 읽고 화면에서 거른다(filterBulletins).
@@ -50,6 +50,21 @@ export async function listBulletins(): Promise<SbListItem[]> {
       unknown_count: sums.filter((s) => s === "unknown").length,
     };
   });
+}
+
+/**
+ * 최근 수집 기록 (화면 위쪽 "마지막 확인"). 새것부터 30줄 — 수집·메일 분류가 하루 몇 줄이라 열흘치쯤 된다.
+ * 표가 아직 없으면(마이그레이션 전) 빈 목록 — 목록 화면 전체가 멈추지 않게 한다.
+ */
+export async function listCollectRuns(): Promise<SbCollectRun[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("security_collect_runs")
+    .select("ran_at, source, ok, new_count, summary")
+    .order("ran_at", { ascending: false })
+    .limit(30);
+  if (error) return [];
+  return data;
 }
 
 /** 판정 전체의 열쇠·상태만 (목록 요약용). Supabase API 는 한 번에 1000행까지라 나눠 읽는다 */
