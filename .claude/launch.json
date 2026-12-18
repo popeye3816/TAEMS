@@ -4,7 +4,7 @@
     {
       "name": "taems-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": ["--prefix", "C:/Users/unipoint/Desktop/기술지원_통합관리시스템", "run", "dev"],
       "port": 3000
     }
   ]

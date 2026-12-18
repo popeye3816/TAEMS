@@ -294,7 +294,7 @@ function MailItemList({ items, byDoc }: { items: SbMailItem[]; byDoc: Map<string
                       <Link href={`/security/${related.id}`} className="text-blue-800 hover:underline">{related.ko_title}</Link>
                     </span>
                   ) : (
-                    it.kind === "ifix" && <span>관련 공지가 시스템에 없음 (예전 공지)</span>
+                    it.kind === "ifix" && <span title="보안과 관계없는 일반 수정이거나, 시스템에 들어오기 전의 예전 공지">관련 보안공지 없음</span>
                   )}
                 </span>
               )}

@@ -222,3 +222,23 @@ test("sbMailKindLabel: 종류 이름표, 모르는 값은 '안내' (보안공지
   assert.deepEqual(sbMailKindLabel("info"), { label: "안내", tone: "slate" });
   assert.deepEqual(sbMailKindLabel("이상한값"), { label: "안내", tone: "slate" });
 });
+
+test("parseNotificationMail: 링크 아래 설명(docAbstract)을 읽고, mailItemRows 는 Fix Central 줄에만 붙인다", () => {
+  const items = parseNotificationMail(digest.html);
+  const fix = items.find((i) => i.category === "Fixes");
+  assert.match(fix.abstract, /^OIDC client appends 'null' to url/);
+  assert.equal(parseNotificationMail(flash.html)[0].abstract.length > 0, true);
+  const rows = mailItemRows([digest], new Map());
+  const fixRows = rows.filter((r) => r.url.includes("fixcentral"));
+  assert.equal(fixRows.length, 2);
+  assert.ok(fixRows.every((r) => /^\d\.\d\.\d\.\d+-WS-WAS-IFDT509945 — OIDC client appends 'null'/.test(r.title)), fixRows.map((r) => r.title).join(" | "));
+  // 그 밖의 줄은 제목 그대로 (설명을 겹쳐 붙이지 않음)
+  assert.ok(rows.filter((r) => !r.url.includes("fixcentral")).every((r) => !r.title.includes(" — ")));
+});
+
+test("parseNotificationMail: 설명 칸이 없으면 빈 글자, 다음 링크의 설명을 끌어오지 않는다", () => {
+  const html = `<a href="https://www.ibm.com/support/pages/node/1">Fixes: A</a><a href="https://www.ibm.com/support/pages/node/2">Fixes: B</a><td class="docAbstract">B 설명</td>`;
+  const [a, b] = parseNotificationMail(html);
+  assert.equal(a.abstract, "");
+  assert.equal(b.abstract, "B 설명");
+});

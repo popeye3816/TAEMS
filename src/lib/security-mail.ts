@@ -22,6 +22,7 @@ export type MailItem = {
   url: string; // 추적용 꼬리(?myns=…)를 뗀 주소
   node: string | null; // IBM 지원 문서 번호 (https://www.ibm.com/support/pages/node/<번호>)
   apar: string | null; // iFix 의 APAR 번호 (DT506428)
+  abstract: string; // 링크 아래 한 줄 설명 (메일의 docAbstract 칸, 없으면 "")
 };
 
 /** HTML 글자 참조(&amp; 등)를 되돌리고 공백을 한 칸으로. 메일 본문은 IBM 이 만든 정해진 모양이라 이 정도면 충분하다. */
@@ -61,6 +62,10 @@ export function parseNotificationMail(html: string): MailItem[] {
   const out: MailItem[] = [];
   const seen = new Set<string>();
   for (const m of html.matchAll(/<a\s[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)) {
+    // 이 링크 뒤, 다음 링크 앞에 있는 설명 칸(class="docAbstract"). Fix Central 링크는 글자가 파일 이름뿐이라 이 설명이 있어야 무엇을 고치는지 안다
+    const after = html.slice((m.index ?? 0) + m[0].length);
+    const nextLink = after.search(/<a\s/i);
+    const abs = /class="docAbstract"[^>]*>([\s\S]*?)<\/td>/i.exec(nextLink >= 0 ? after.slice(0, nextLink) : after);
     const href = decode(m[1]);
     const text = decode(m[2]);
     // 문서 링크만: 지원 문서(node), Fix Central, 결함(Known Issue) 문서. 그 밖(구독 설정·포럼·커뮤니티 소식)은 안내 링크라 뺀다.
@@ -86,6 +91,7 @@ export function parseNotificationMail(html: string): MailItem[] {
       url,
       node: nodeMatch ? nodeMatch[1] : null,
       apar: kind === "ifix" ? findApar(`${title} ${href}`) : null,
+      abstract: abs ? decode(abs[1]) : "",
     });
   }
   return out;
@@ -186,12 +192,14 @@ export function mailItemRows(mails: SavedMail[], aparToDoc: Map<string, string>)
     for (const it of parseNotificationMail(mail.html)) {
       if (out.has(it.url)) continue;
       const doc = it.kind === "bulletin" ? it.node : it.apar ? (aparToDoc.get(it.apar) ?? null) : null;
+      // Fix Central 줄은 제목이 파일 이름뿐(9.0.5.29-WS-WAS-IFDT509945)이라 설명을 붙인다. 다른 줄은 설명이 제목과 같아 붙이지 않는다
+      const title = it.category === "Fixes" && it.abstract && it.abstract !== it.title ? `${it.title} — ${it.abstract}` : it.title;
       out.set(it.url, {
         url: it.url,
         received_at: mail.received,
         kind: it.kind,
         category: it.category.slice(0, 100),
-        title: (it.title || it.url).slice(0, 1000),
+        title: (title || it.url).slice(0, 1000),
         node: it.node,
         apar: it.apar,
         doc_no: doc,
