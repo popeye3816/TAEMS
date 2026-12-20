@@ -129,7 +129,18 @@ export function maskAsanaText(input: string | null | undefined): MaskResult {
 
   sub(PRIVATE_KEY, "<개인키>", "개인키");
   sub(SECRET, (_m, name, sep) => `${name}${sep}****`, "비밀번호 값");
-  sub(TOKEN, (_m, name, sep, _v, bearer, sp) => (bearer ? `${bearer}${sp}****` : `${name}${sep}****`), "토큰 값");
+  // 토큰: 이름에 token 이 들어간 설정 중 값이 숫자·true/false 인 것(…_maxtoken_in_k=32, …_first_token_timeout_seconds=600)은
+  // 비밀값이 아니라 설정값이라 그대로 둔다 (2026-12-20 지난 메일 일괄 정리 때 발견)
+  {
+    let n = 0;
+    text = text.replace(TOKEN, (m: string, name: string, sep: string, v: string, bearer: string, sp: string) => {
+      // 값 끝에 붙은 문장 부호(쉼표·마침표)는 값이 아니므로 떼고 본다 ("use_token=true," → true)
+      if (!bearer && /^(?:\d+(?:\.\d+)?[a-z]{0,2}|true|false)[,.;:]*$/i.test(v ?? "")) return m;
+      n++;
+      return bearer ? `${bearer}${sp}****` : `${name}${sep}****`;
+    });
+    count("토큰 값", n);
+  }
   sub(EMAIL, "<메일>", "메일 주소");
   sub(PRIVATE_IP, "<IP>", "사설 IP");
   // 공인 IP: 버전 번호(5.6.4.19)와 127.x·0.0.0.0 은 그대로 둔다

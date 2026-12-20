@@ -231,6 +231,10 @@ test("maskAsanaText: 버전은 두고 IP·연락처·비밀값은 가린다", ()
     assert.ok(!r.text.includes(gone), gone);
   assert.ok(r.text.includes("password=****") && r.text.includes("`token: ****`"), "이름은 남기고 값만, 백틱은 지킨다");
   assert.deepEqual(maskAsanaText("아무것도 없음").masked, []);
+  // 이름에 token 이 들어간 설정의 숫자·참거짓 값은 설정값이라 가리지 않는다
+  const cfg = maskAsanaText("`llm_proxy_model_private_openai_maxtoken_in_k=32`, `first_token_timeout_seconds=600`, use_token=true, api_token=ab12cd34ef");
+  assert.ok(cfg.text.includes("maxtoken_in_k=32") && cfg.text.includes("timeout_seconds=600") && cfg.text.includes("use_token=true"));
+  assert.ok(cfg.text.includes("api_token=****") && !cfg.text.includes("ab12cd34ef"), "문자·숫자 섞인 값은 가린다");
   assert.equal(maskAsanaText(null).text, "");
 });
 
