@@ -19,6 +19,7 @@ import {
   SB_PRODUCT_LABEL,
   collectStatus,
   filterBulletins,
+  koreanMailTitle,
   sbHref,
   sbMailKindLabel,
   type SbCollectStatus,
@@ -279,20 +280,21 @@ function MailItemList({ items, byDoc }: { items: SbMailItem[]; byDoc: Map<string
               <span className={clsx("inline-block rounded px-1.5 py-0.5 text-xs ring-1 ring-inset", TONE[kind.tone])}>{kind.label}</span>
             </span>
             <span className="min-w-0">
-              {/* 원문은 IBM 사이트라 새 탭으로 연다 */}
-              <a href={it.url} target="_blank" rel="noopener noreferrer" className="break-words text-slate-800 hover:text-blue-800 hover:underline" lang="en">
+              {/* 2026-12-16 결정: 한글 제목을 크게, 그 밑에 영문 원제목 (보안공지 목록과 같은 모양). 한글은 koreanMailTitle 규칙 */}
+              <span className="block break-words text-slate-800">{koreanMailTitle(it, related?.ko_title ?? null)}</span>
+              {/* 원문은 IBM 사이트라 새 탭으로 연다. 긴 원문(Java SDK 설명 등)은 두 줄까지만, 전체는 마우스를 올리면 보인다 */}
+              <a href={it.url} target="_blank" rel="noopener noreferrer" title={it.title} className="mt-0.5 line-clamp-2 break-words text-xs leading-5 text-slate-400 hover:text-blue-800 hover:underline" lang="en">
                 {it.title}
-                <ExternalLink className="ml-1 inline size-3 text-slate-400" aria-label="IBM 원문 (새 탭)" />
+                <ExternalLink className="ml-1 inline size-3" aria-label="IBM 원문 (새 탭)" />
               </a>
               {(related || it.apar) && (
                 <span className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-slate-500">
                   {it.apar && <span className="font-mono">{it.apar}</span>}
                   {related ? (
-                    <span>
-                      {/* 보안공지 줄은 자기 자신, 수정본 줄은 그 APAR 가 적힌 공지 */}
-                      {it.kind === "bulletin" ? "판정 보기" : "관련 공지"}:{" "}
-                      <Link href={`/security/${related.id}`} className="text-blue-800 hover:underline">{related.ko_title}</Link>
-                    </span>
+                    // 보안공지 줄은 자기 자신, 수정본 줄은 그 APAR 가 적힌 공지. 공지 한글 제목은 위 줄에 이미 있으므로 링크 글자만
+                    <Link href={`/security/${related.id}`} className="text-blue-800 hover:underline">
+                      {it.kind === "bulletin" ? "판정 보기" : "관련 공지 보기"}
+                    </Link>
                   ) : (
                     it.kind === "ifix" && <span title="보안과 관계없는 일반 수정이거나, 시스템에 들어오기 전의 예전 공지">관련 보안공지 없음</span>
                   )}

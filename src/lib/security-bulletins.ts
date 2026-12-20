@@ -767,10 +767,59 @@ export type SbMailItem = {
   url: string;
   received_at: string;
   kind: string; // bulletin | ifix | info
-  title: string;
+  category: string; // 메일 링크 앞머리 원문 (Downloads and drivers, Fixes …)
+  title: string; // 영문 원제목 (화면에서는 한글 제목 아래 작게)
+  title_ko: string | null; // 메일 저장 예약 작업이 쓴 한 줄 한글 요약 (없으면 null)
   apar: string | null;
   doc_no: string | null; // 관련 보안공지 문서 번호 (없으면 null)
 };
+
+// IBM Java SDK 설치 파일의 플랫폼 이름 → 짧은 한글 표기. 메일 글자 그대로(2026-12-19 메일로 확인). 표에 없으면 원문 그대로 쓴다
+const SDK_PLATFORM: Record<string, string> = {
+  "linux 64-bit on zseries": "Linux zSeries",
+  "linux 64-bit on intel/ amd": "Linux x86-64",
+  "linux 64-bit on intel/amd": "Linux x86-64",
+  "linux on power pc 64 little endian": "Linux POWER LE",
+  "windows 64-bit": "Windows 64비트",
+  "z/os": "z/OS",
+  "aix 64-bit on pseries": "AIX",
+  "all platforms": "전체 플랫폼",
+};
+
+/**
+ * "최근 IBM 알림" 한 줄의 한글 제목 (2026-12-20).
+ * 왜: 2026-12-16 결정 — IBM 영문 제목은 화면에 한글을 주요 제목으로, 그 밑에 영문 원제목을 둔다 (CLAUDE.md "결정된 사항").
+ * 만드는 순서 (번역기를 쓰지 않고, 틀릴 수 있는 추측은 하지 않는다)
+ *   보안공지: 시스템에 들어온 공지의 한글 제목(relatedKo) → 저장 파일의 한글 요약(title_ko) → "IBM 보안공지 (시스템 반영 전)"
+ *   수정본:   관련 공지가 있으면 "수정본 <APAR> — <공지 한글 제목>" → 한글 요약 → 파일 이름 규칙(Java SDK·Semeru·WAS iFix) → "수정본 <APAR>" / "IBM 수정 파일"
+ *   안내:     한글 요약 → "IBM 안내 문서"
+ * 인자: it — 알림 한 줄, relatedKo — 관련 보안공지의 한글 제목 (없으면 null)
+ * 돌려주는 값: 화면에 크게 보일 한글 제목
+ */
+export function koreanMailTitle(
+  it: Pick<SbMailItem, "kind" | "title" | "apar"> & { category?: string; title_ko?: string | null },
+  relatedKo: string | null = null,
+): string {
+  const ko = it.title_ko?.replace(/\s+/g, " ").trim() || null;
+  if (it.kind === "bulletin") return relatedKo || ko || "IBM 보안공지 (시스템 반영 전)";
+  if (it.kind !== "ifix") return ko || "IBM 안내 문서";
+
+  if (relatedKo) return `수정본${it.apar ? ` ${it.apar}` : ""} — ${relatedKo}`;
+  if (ko) return ko;
+  // IBM SDK, Java(TM) Technology Edition, Version 8.0.8.76 for Linux 64-bit on Intel/ AMD, packaged as …
+  const sdk = /IBM SDK, Java\(TM\) Technology Edition, Version ([\d.]+) for (.+?), packaged as/i.exec(it.title);
+  if (sdk) {
+    const p = sdk[2].trim();
+    return `IBM Java SDK ${sdk[1]} 설치 파일 (${SDK_PLATFORM[p.toLowerCase()] ?? p})`;
+  }
+  // IBM Semeru Runtime Certified Edition Version 17 for WebSphere Liberty using Installation Manager
+  const semeru = /Semeru Runtime Certified Edition Version (\d+)/i.exec(it.title);
+  if (semeru) return `IBM Semeru Runtime ${semeru[1]} 설치 파일 (Liberty용)`;
+  // 9.0.5.29-WS-WAS-IFDT509945 — Fix Central 의 WAS iFix 파일 이름
+  const was = /^(\d+\.\d+\.\d+\.\d+)-WS-WAS-IF([A-Z]{2}\d{5,7})/i.exec(it.title);
+  if (was) return `WAS ${was[1]} 수정본 ${was[2].toUpperCase()}`;
+  return it.apar ? `수정본 ${it.apar}` : "IBM 수정 파일";
+}
 
 /** 종류 이름표. 모르는 값은 "안내"로 (보안공지로 잘못 보이지 않게) */
 export function sbMailKindLabel(kind: string): { label: string; tone: "red" | "blue" | "slate" } {

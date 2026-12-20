@@ -12,6 +12,7 @@
 //        그 밖의 안내    → 보고만 (보안공지 아님)
 //   3. 메일 속 문서 링크를 모두 DB security_mail_items 에 넣는다 → 보안공지 화면 "최근 IBM 알림" 칸 (2026-12-18 추가).
 //      관련 공지를 못 찾은 수정본은 다음 실행 때 APAR 로 다시 찾아 잇는다.
+//      저장 파일 첫 줄의 "ko"(문서별 한 줄 한글 요약)를 title_ko 칸에 넣고, 비어 있는 줄은 처리한 메일까지 보고 채운다 (2026-12-20).
 //   4. 처리한 메일 id 를 .import/bulletins/mail/처리기록.txt 에, 분류 결과를 .import/bulletins/mail/분류기록.md 에 남긴다.
 //
 // 사용법 (저장소 폴더에서)
@@ -89,11 +90,36 @@ async function linkLaterBulletins(db, aparToDoc) {
   if (linked) console.log(`최근 IBM 알림: 수정본 ${linked}건을 나중에 들어온 공지와 이었습니다`);
 }
 
+/**
+ * 한글 요약(title_ko)이 비어 있는 줄을 저장 파일의 요약으로 채운다 (2026-12-20).
+ * 왜: 요약은 메일 저장 예약 작업(Claude)이 파일 첫 줄의 "ko" 에 적는다. 요약 없이 먼저 들어간 줄(12-20 이전 메일)이나,
+ *     같은 문서가 나중 메일에서야 요약과 함께 온 경우에도 화면에 한글이 보이게 하려고, 처리한 메일까지 모두 보고 빈 칸만 채운다.
+ *     이미 들어 있는 요약은 바꾸지 않는다(.is("title_ko", null)).
+ * 인자: db — service_role 클라이언트, allMails — 폴더의 메일 전부(처리기록과 상관없이)
+ * 실패해도 화면은 규칙으로 만든 한글 제목을 보여 주므로 경고만 한다.
+ */
+async function fillKoreanTitles(db, allMails) {
+  const want = mailItemRows(allMails, new Map()).filter((r) => r.title_ko);
+  if (!want.length) return;
+  const { data, error } = await db.from("security_mail_items").select("url").is("title_ko", null).in("url", want.map((r) => r.url));
+  if (error) return console.warn(`경고: 한글 요약 채우기를 건너뜁니다: ${error.message}`);
+  const empty = new Set(data.map((r) => r.url));
+  let filled = 0;
+  for (const r of want) {
+    if (!empty.has(r.url)) continue;
+    const { error: e } = await db.from("security_mail_items").update({ title_ko: r.title_ko }).eq("url", r.url).is("title_ko", null);
+    if (e) console.warn(`경고: 한글 요약 채우기 실패(${r.url}): ${e.message}`);
+    else filled++;
+  }
+  if (filled) console.log(`최근 IBM 알림: 한글 요약 ${filled}건을 채웠습니다`);
+}
+
 async function main() {
   // 1. 아직 처리하지 않은 메일
   const done = readLines(doneFile);
   const files = existsSync(inbox) ? readdirSync(inbox).filter((f) => /\.(json|html)$/i.test(f)).sort() : [];
   const mails = [];
+  const allMails = []; // 처리기록과 상관없이 읽은 메일 전부 — 한글 요약 채우기(fillKoreanTitles)용
   const ids = new Set(); // 같은 메일이 .json·.html 로 두 번 저장돼도 한 번만
   for (const f of files) {
     let m;
@@ -104,6 +130,7 @@ async function main() {
       console.warn(`경고: 메일 파일을 읽지 못했습니다(${f}): ${e.message}`);
       continue;
     }
+    if (!ids.has(m.id)) allMails.push(m);
     if (!done.has(m.id) && !ids.has(m.id)) mails.push(m);
     ids.add(m.id);
   }
@@ -152,6 +179,7 @@ async function main() {
       if (error) throw new Error(`최근 IBM 알림을 DB 에 넣지 못했습니다(다음 실행 때 다시 넣습니다): ${error.message}`);
     }
     await linkLaterBulletins(db, aparToDoc);
+    await fillKoreanTitles(db, allMails);
     console.log(`최근 IBM 알림: 문서 ${rows.length}건 확인 (이미 있던 주소는 건너뜀)`);
   }
   if (mails.length) appendFileSync(doneFile, mails.map((m) => `${m.id}\n`).join(""), "utf8");

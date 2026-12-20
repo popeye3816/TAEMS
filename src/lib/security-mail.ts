@@ -23,6 +23,7 @@ export type MailItem = {
   node: string | null; // IBM 지원 문서 번호 (https://www.ibm.com/support/pages/node/<번호>)
   apar: string | null; // iFix 의 APAR 번호 (DT506428)
   abstract: string; // 링크 아래 한 줄 설명 (메일의 docAbstract 칸, 없으면 "")
+  label: string; // 링크 글자 전체 ("종류: 제목" 그대로). 저장 파일의 한글 요약(ko)을 이 글자로 찾는다
 };
 
 /** HTML 글자 참조(&amp; 등)를 되돌리고 공백을 한 칸으로. 메일 본문은 IBM 이 만든 정해진 모양이라 이 정도면 충분하다. */
@@ -92,6 +93,7 @@ export function parseNotificationMail(html: string): MailItem[] {
       node: nodeMatch ? nodeMatch[1] : null,
       apar: kind === "ifix" ? findApar(`${title} ${href}`) : null,
       abstract: abs ? decode(abs[1]) : "",
+      label: text,
     });
   }
   return out;
@@ -104,8 +106,36 @@ export function tidySubject(subject: string): string {
 
 // ── 여러 메일 한꺼번에 분류 ─────────────────────────────────────────────
 
-/** 저장해 둔 메일 한 통 (Claude 예약 작업이 회사 메일함에서 받아 .import/bulletins/mail/inbox/ 에 저장). */
-export type SavedMail = { id: string; received: string; subject: string; html: string };
+/**
+ * 저장해 둔 메일 한 통 (Claude 예약 작업이 회사 메일함에서 받아 .import/bulletins/mail/inbox/ 에 저장).
+ * ko: 문서 링크별 한 줄 한글 요약 (2026-12-20 추가, 없어도 됨). 열쇠는 링크 글자 그대로("종류: 제목") 또는 IBM 문서 번호(node).
+ *     규칙으로 한글 제목을 만들 수 없는 안내·수정본 줄을 화면에 한글로 보이기 위함 (koreanMailTitle 참고).
+ */
+export type SavedMail = { id: string; received: string; subject: string; html: string; ko?: Record<string, string> };
+
+/** 요약을 찾을 때 비교용: 공백을 한 칸으로, 대소문자 무시 */
+const koKey = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
+
+/** 한글 요약 한 줄 다듬기: 공백 정리, 300자(DB 칸 길이)까지. 비면 null */
+function tidyKo(s: unknown): string | null {
+  if (typeof s !== "string") return null;
+  const t = s.replace(/\s+/g, " ").trim().slice(0, 300);
+  return t || null;
+}
+
+/**
+ * 저장 파일의 ko 묶음에서 이 문서의 한글 요약을 찾는다.
+ * 인자: ko — SavedMail.ko, it — 문서 링크 하나
+ * 돌려주는 값: 한글 요약 또는 null. 링크 글자가 똑같지 않아도(공백·대소문자) 찾고, 문서 번호로 적은 열쇠도 받는다.
+ */
+export function findKo(ko: Record<string, string> | undefined, it: Pick<MailItem, "label" | "title" | "node">): string | null {
+  if (!ko) return null;
+  const want = new Set([koKey(it.label), koKey(it.title)]);
+  for (const [k, v] of Object.entries(ko)) {
+    if (want.has(koKey(k)) || (it.node && k.trim() === it.node)) return tidyKo(v);
+  }
+  return null;
+}
 
 /**
  * 메일 파일 내용을 읽는다. 두 가지 모양을 받는다.
@@ -129,7 +159,14 @@ export function parseSavedMail(name: string, text: string): SavedMail {
   if (!m?.id || !m.received || typeof m.html !== "string" || !m.html.trim()) {
     throw new Error("id·received·html 이 필요합니다");
   }
-  return { id: String(m.id), received: String(m.received), subject: String(m.subject ?? ""), html: m.html };
+  // ko 는 있어도 되고 없어도 된다. 모양이 틀리면(배열·글자 아닌 값) 버린다 — 요약이 없을 뿐 분류는 그대로 해야 하므로
+  const ko: Record<string, string> = {};
+  if (m.ko && typeof m.ko === "object" && !Array.isArray(m.ko)) {
+    for (const [k, v] of Object.entries(m.ko)) if (typeof v === "string" && v.trim()) ko[k] = v;
+  }
+  const out: SavedMail = { id: String(m.id), received: String(m.received), subject: String(m.subject ?? ""), html: m.html };
+  if (Object.keys(ko).length) out.ko = ko;
+  return out;
 }
 
 export type MailReport = {
@@ -177,6 +214,7 @@ export type MailItemRow = {
   node: string | null;
   apar: string | null;
   doc_no: string | null; // 관련 보안공지 번호: 보안공지는 자기 번호, 수정본은 APAR 로 찾은 공지, 못 찾으면 null
+  title_ko: string | null; // 저장 파일에 적힌 한 줄 한글 요약 (없으면 null — 화면이 규칙으로 만든다)
 };
 
 /**
@@ -185,12 +223,17 @@ export type MailItemRow = {
  * 돌려주는 값: 문서 주소마다 한 줄. 같은 주소가 여러 메일에 나오면 가장 먼저 받은 메일 것으로 남긴다
  *             (DB 에도 url 이 하나뿐이라, 늦게 받은 메일이 날짜를 덮지 않게).
  * 제목은 DB 칸 길이(1000자)에 맞춰 자른다.
+ * 한글 요약(title_ko)은 먼저 받은 메일에 없고 나중 메일에만 있으면 나중 것을 쓴다 (날짜는 그대로 먼저 받은 것).
  */
 export function mailItemRows(mails: SavedMail[], aparToDoc: Map<string, string>): MailItemRow[] {
   const out = new Map<string, MailItemRow>();
   for (const mail of [...mails].sort((a, b) => a.received.localeCompare(b.received))) {
     for (const it of parseNotificationMail(mail.html)) {
-      if (out.has(it.url)) continue;
+      const prev = out.get(it.url);
+      if (prev) {
+        if (!prev.title_ko) prev.title_ko = findKo(mail.ko, it);
+        continue;
+      }
       const doc = it.kind === "bulletin" ? it.node : it.apar ? (aparToDoc.get(it.apar) ?? null) : null;
       // Fix Central 줄은 제목이 파일 이름뿐(9.0.5.29-WS-WAS-IFDT509945)이라 설명을 붙인다. 다른 줄은 설명이 제목과 같아 붙이지 않는다
       const title = it.category === "Fixes" && it.abstract && it.abstract !== it.title ? `${it.title} — ${it.abstract}` : it.title;
@@ -203,6 +246,7 @@ export function mailItemRows(mails: SavedMail[], aparToDoc: Map<string, string>)
         node: it.node,
         apar: it.apar,
         doc_no: doc,
+        title_ko: findKo(mail.ko, it),
       });
     }
   }

@@ -1523,6 +1523,7 @@ export type Database = {
           node: string | null
           received_at: string
           title: string
+          title_ko: string | null
           url: string
         }
         Insert: {
@@ -1535,6 +1536,7 @@ export type Database = {
           node?: string | null
           received_at: string
           title: string
+          title_ko?: string | null
           url: string
         }
         Update: {
@@ -1547,6 +1549,7 @@ export type Database = {
           node?: string | null
           received_at?: string
           title?: string
+          title_ko?: string | null
           url?: string
         }
         Relationships: []

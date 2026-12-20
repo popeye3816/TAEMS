@@ -4,11 +4,12 @@
 //   node --env-file=.env.development.local --test scripts/tests/bulletins-mail-db.test.mjs
 // 안전장치: DB 주소가 127.0.0.1·localhost 가 아니면 시험 전체를 건너뛴다 (운영 DB 에 시험 자료를 넣지 않게).
 // 시험이 넣은 줄(시험 전에 없던 주소, 시험이 남긴 수집 기록)은 끝나면 지운다.
-// 확인하는 것: 메일 3통 → 문서 11줄, 다시 돌려도 늘지 않음, 관련 공지 번호, 나중에 들어온 공지 잇기, 비로그인 읽기 차단.
+// 확인하는 것: 메일 3통 → 문서 11줄, 다시 돌려도 늘지 않음, 관련 공지 번호, 나중에 들어온 공지 잇기, 비로그인 읽기 차단,
+//             한글 요약(title_ko) 채우기·덮어쓰지 않기·새 메일과 함께 넣기 (2026-12-20, 마이그레이션 20261220100000 필요).
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { cpSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -103,6 +104,39 @@ test("나중에 들어온 공지 잇기: 비어 있던 수정본 줄을 다음 �
   } finally {
     await db.from("security_bulletins").delete().eq("doc_no", docNo);
   }
+});
+
+test("한글 요약 채우기: 처리한 메일 파일에 ko 를 더하면 빈 title_ko 만 채우고, 이미 있는 요약은 바꾸지 않는다 (2026-12-20)", { skip }, async () => {
+  const file = join(dir, "mail", "inbox", "info-20261217.json");
+  const mail = JSON.parse(readFileSync(file, "utf8"));
+  const row = async () => (await testRows()).find((r) => r.url === "https://www.ibm.com/support/pages/node/7275155");
+  assert.ok(await row(), "안내 문서 7275155 줄이 앞 시험에서 들어가 있어야 한다");
+  const ko = async () => (await db.from("security_mail_items").select("title_ko").eq("url", "https://www.ibm.com/support/pages/node/7275155").single()).data.title_ko;
+  assert.equal(await ko(), null); // 요약 없이 들어간 줄
+
+  writeFileSync(file, JSON.stringify({ ...mail, ko: { "7275155": "SIBOWNER 표 잠금이 오래가는 이유와 영향" } }), "utf8");
+  let r = apply();
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /새로 볼 메일 0통/); // 처리한 메일이어도
+  assert.match(r.out, /한글 요약 1건을 채웠습니다/);
+  assert.equal(await ko(), "SIBOWNER 표 잠금이 오래가는 이유와 영향");
+
+  writeFileSync(file, JSON.stringify({ ...mail, ko: { "7275155": "다른 요약" } }), "utf8");
+  r = apply();
+  assert.equal(r.code, 0, r.out);
+  assert.doesNotMatch(r.out, /한글 요약 \d+건을 채웠습니다/);
+  assert.equal(await ko(), "SIBOWNER 표 잠금이 오래가는 이유와 영향"); // 덮어쓰지 않음
+});
+
+test("한글 요약: 새 메일과 함께 오면 넣을 때 바로 들어간다", { skip }, async () => {
+  const html = `<a href="https://www.ibm.com/support/pages/node/9999123">Problem solving information: Test info for title_ko</a>`;
+  const head = { id: "KO-TEST-1", received: "2026-12-20T05:00:00Z", subject: "Informational / Software", ko: { "Problem solving information: Test info for title_ko": "시험 안내 한글 요약" } };
+  writeFileSync(join(dir, "mail", "inbox", "20261220-050000_KOTEST1.html"), `<!-- ${JSON.stringify(head)} -->\n${html}`, "utf8");
+  const r = apply();
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /새로 볼 메일 1통/);
+  const { data } = await db.from("security_mail_items").select("kind, title, title_ko").eq("url", "https://www.ibm.com/support/pages/node/9999123").single();
+  assert.deepEqual(data, { kind: "info", title: "Test info for title_ko", title_ko: "시험 안내 한글 요약" });
 });
 
 test("권한: 로그인하지 않으면 한 줄도 읽을 수 없다 (RLS)", { skip }, async () => {

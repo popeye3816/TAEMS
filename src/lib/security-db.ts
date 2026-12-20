@@ -75,7 +75,7 @@ export async function listMailItems(): Promise<SbMailItem[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("security_mail_items")
-    .select("url, received_at, kind, title, apar, doc_no")
+    .select("url, received_at, kind, category, title, title_ko, apar, doc_no")
     .order("received_at", { ascending: false })
     .order("title")
     .limit(40);

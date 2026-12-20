@@ -242,3 +242,77 @@ test("parseNotificationMail: 설명 칸이 없으면 빈 글자, 다음 링크�
   assert.equal(a.abstract, "");
   assert.equal(b.abstract, "B 설명");
 });
+
+// ── 한글 요약 (2026-12-20: 한글 제목 위, 영문 원문 아래) ────────────────
+
+import { koreanMailTitle } from "../../src/lib/security-bulletins.ts";
+import { findKo } from "../../src/lib/security-mail.ts";
+
+const INFO_LABEL = "Problem solving information: Why does the query SELECT ME_UUID,INC_UUID,VERSION,MIGRATION_VERSION FROM .SIBOWNER hold a long running lock on the SIBOWNER table and what is its impact?";
+
+test("parseSavedMail: 첫 줄의 ko(문서별 한글 요약)를 읽고, 모양이 틀린 값은 버린다", () => {
+  const head = { id: "K1", received: "2026-12-20T00:00:00Z", subject: "s", ko: { [INFO_LABEL]: "SIBOWNER 표 잠금이 오래가는 이유와 영향", "7300800": " 보안공지 요약 ", 빈값: "  ", 숫자: 3 } };
+  const m = parseSavedMail("a.html", `<!-- ${JSON.stringify(head)} -->\n<p>x</p>`);
+  // 빈 글자·글자 아닌 값은 빠짐 (JS 는 숫자 모양 열쇠를 앞에 두므로 순서는 보지 않는다)
+  assert.deepEqual(Object.keys(m.ko).sort(), ["7300800", INFO_LABEL].sort());
+  // ko 가 배열이거나 없으면 ko 칸 자체가 없다 (예전 파일과 같은 모양)
+  assert.equal(parseSavedMail("b.html", `<!-- {"id":"K2","received":"r","ko":["x"]} -->\n<p>x</p>`).ko, undefined);
+  assert.equal(parseSavedMail("c.html", `<!-- {"id":"K3","received":"r"} -->\n<p>x</p>`).ko, undefined);
+});
+
+test("findKo: 링크 글자(공백·대소문자 무시)나 문서 번호로 찾고, 없으면 null", () => {
+  const it = { label: INFO_LABEL, title: INFO_LABEL.replace(/^[^:]+:\s*/, ""), node: "7275155" };
+  assert.equal(findKo({ [INFO_LABEL.toUpperCase().replace(/ /g, "  ")]: "요약 A" }, it), "요약 A");
+  assert.equal(findKo({ [it.title]: "요약 B" }, it), "요약 B"); // 앞머리 없이 적어도
+  assert.equal(findKo({ "7275155": "  요약   C " }, it), "요약 C"); // 문서 번호 열쇠, 공백 정리
+  assert.equal(findKo({ 다른문서: "x" }, it), null);
+  assert.equal(findKo(undefined, it), null);
+  assert.equal(findKo({ "7275155": "가".repeat(400) }, it).length, 300); // DB 칸 길이까지
+});
+
+test("mailItemRows: 저장 파일의 한글 요약이 title_ko 로 들어가고, 없으면 null", () => {
+  const withKo = { ...info, ko: { [INFO_LABEL]: "SIBOWNER 표 잠금이 오래가는 이유와 영향" } };
+  const [row] = mailItemRows([withKo], new Map());
+  assert.equal(row.title_ko, "SIBOWNER 표 잠금이 오래가는 이유와 영향");
+  assert.ok(mailItemRows([flash, digest], APAR_MAP).every((r) => r.title_ko === null));
+});
+
+test("mailItemRows: 먼저 받은 메일에 요약이 없고 나중 메일에만 있으면, 날짜는 먼저 것·요약은 나중 것", () => {
+  const first = { ...info, id: "i1", received: "2026-12-17T00:00:00Z" };
+  const later = { ...info, id: "i2", received: "2026-12-19T00:00:00Z", ko: { "7275155": "나중 요약" } };
+  for (const order of [[first, later], [later, first]]) {
+    const [row] = mailItemRows(order, new Map());
+    assert.deepEqual([row.received_at, row.title_ko], ["2026-12-17T00:00:00Z", "나중 요약"]);
+  }
+});
+
+test("koreanMailTitle: 보안공지는 시스템의 한글 제목 → 요약 → '시스템 반영 전'", () => {
+  const b = { kind: "bulletin", title: "Security Bulletin: IBM WebSphere …", apar: null };
+  assert.equal(koreanMailTitle(b, "WAS·Liberty: 서버 측 요청 위조(SSRF)"), "WAS·Liberty: 서버 측 요청 위조(SSRF)");
+  assert.equal(koreanMailTitle({ ...b, title_ko: "요약 제목" }, "공지 한글 제목"), "공지 한글 제목"); // 공지 제목이 우선
+  assert.equal(koreanMailTitle({ ...b, title_ko: "요약 제목" }), "요약 제목");
+  assert.equal(koreanMailTitle(b), "IBM 보안공지 (시스템 반영 전)");
+});
+
+test("koreanMailTitle: 수정본은 관련 공지 → 요약 → 파일 이름 규칙 → APAR, 영문을 그대로 내보내지 않는다", () => {
+  const ifix = (title, apar = null, title_ko = null) => ({ kind: "ifix", category: "Fixes", title, apar, title_ko });
+  assert.equal(koreanMailTitle(ifix("DT506428:IBM WebSphere …", "DT506428"), "WAS·Liberty: XmlSchema 서비스 거부"), "수정본 DT506428 — WAS·Liberty: XmlSchema 서비스 거부");
+  assert.equal(koreanMailTitle(ifix("x", null), "공지"), "수정본 — 공지"); // APAR 없는 수정본
+  assert.equal(koreanMailTitle(ifix("9.0.5.29-WS-WAS-IFDT509945 — OIDC …", "DT509945", "WAS 9.0.5.29 OIDC null 문제 수정본")), "WAS 9.0.5.29 OIDC null 문제 수정본");
+  assert.equal(koreanMailTitle(ifix("9.0.5.29-WS-WAS-IFDT509945 — OIDC client appends 'null'", "DT509945")), "WAS 9.0.5.29 수정본 DT509945");
+  // 2026-12-19 실제 메일의 Java SDK 설치 파일 7종 중 대표·표에 없는 플랫폼
+  const sdk = (p) => ifix(`Installation Manager: IBM SDK, Java(TM) Technology Edition, Version 8.0.8.76 for ${p}, packaged as ibm-java-sdk.zip.`);
+  assert.equal(koreanMailTitle(sdk("Linux 64-bit on Intel/ AMD")), "IBM Java SDK 8.0.8.76 설치 파일 (Linux x86-64)");
+  assert.equal(koreanMailTitle(sdk("all platforms")), "IBM Java SDK 8.0.8.76 설치 파일 (전체 플랫폼)");
+  assert.equal(koreanMailTitle(sdk("Solaris SPARC")), "IBM Java SDK 8.0.8.76 설치 파일 (Solaris SPARC)");
+  assert.equal(koreanMailTitle(ifix("IBM Semeru Runtime Certified Edition Version 17 for WebSphere Liberty using Installation Manager")), "IBM Semeru Runtime 17 설치 파일 (Liberty용)");
+  assert.equal(koreanMailTitle(ifix("WEBSPHERE APPLICATION SERVER IS AFFECTED BY MULTIPLE VULNERABILITIES IN SIP", "DT500001")), "수정본 DT500001");
+  assert.equal(koreanMailTitle(ifix("WEBSPHERE APPLICATION SERVER IS AFFECTED BY MULTIPLE VULNERABILITIES IN SIP")), "IBM 수정 파일");
+});
+
+test("koreanMailTitle: 안내는 요약 → 'IBM 안내 문서', 모르는 종류도 안내로", () => {
+  assert.equal(koreanMailTitle({ kind: "info", title: INFO_LABEL, apar: null, title_ko: "  SIBOWNER 표  잠금 " }), "SIBOWNER 표 잠금");
+  assert.equal(koreanMailTitle({ kind: "info", title: INFO_LABEL, apar: null, title_ko: "   " }), "IBM 안내 문서"); // 빈 요약
+  assert.equal(koreanMailTitle({ kind: "info", title: INFO_LABEL, apar: null }), "IBM 안내 문서");
+  assert.equal(koreanMailTitle({ kind: "이상한값", title: "x", apar: null }), "IBM 안내 문서");
+});
