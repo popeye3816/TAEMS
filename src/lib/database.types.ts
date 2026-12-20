@@ -14,6 +14,60 @@ export type Database = {
   }
   public: {
     Tables: {
+      asana_tasks: {
+        Row: {
+          answer: string
+          customer: string | null
+          first_seen: string
+          last_checked: string
+          loaded_at: string
+          mail_date: string | null
+          poster: string | null
+          project: string
+          reason: string
+          result: string
+          search_text: string
+          source_doc: string | null
+          status: string
+          task_id: string
+          title: string
+        }
+        Insert: {
+          answer?: string
+          customer?: string | null
+          first_seen: string
+          last_checked: string
+          loaded_at?: string
+          mail_date?: string | null
+          poster?: string | null
+          project?: string
+          reason?: string
+          result?: string
+          search_text?: string
+          source_doc?: string | null
+          status: string
+          task_id: string
+          title: string
+        }
+        Update: {
+          answer?: string
+          customer?: string | null
+          first_seen?: string
+          last_checked?: string
+          loaded_at?: string
+          mail_date?: string | null
+          poster?: string | null
+          project?: string
+          reason?: string
+          result?: string
+          search_text?: string
+          source_doc?: string | null
+          status?: string
+          task_id?: string
+          title?: string
+        }
+        Relationships: []
+      }
       contracts: {
         Row: {
           amount: number | null
@@ -1847,6 +1901,13 @@ export type Database = {
         }[]
       }
       kb_record_view: { Args: { p_id: string }; Returns: undefined }
+      load_asana_tasks: {
+        Args: { p_tasks: Json }
+        Returns: {
+          inserted: number
+          updated: number
+        }[]
+      }
       load_release_notes: {
         Args: { p_releases: Json; p_vendor: string }
         Returns: {

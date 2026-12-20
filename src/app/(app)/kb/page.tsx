@@ -11,7 +11,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import clsx from "clsx";
-import { Eye, GraduationCap, ListChecks, Plus, ThumbsUp, X } from "lucide-react";
+import { Eye, GraduationCap, ListChecks, MessagesSquare, Plus, ThumbsUp, X } from "lucide-react";
 import { requireRole } from "@/lib/auth";
 import { pathRoles } from "@/lib/roles";
 import { getKbFacets, searchKb, sumFacets, type KbFacet, type KbRow } from "@/lib/kb";
@@ -30,6 +30,8 @@ import {
 } from "@/lib/kb-fields";
 import { plainPreview } from "@/lib/kb-markdown";
 import { countItemsMatching } from "@/lib/release-notes-db";
+import { countAsana } from "@/lib/asana-db";
+import { searchWords as asanaWords } from "@/lib/asana";
 import { ContentSkeleton, PageHeader } from "@/components/page-header";
 
 type Props = PageProps<"/kb">;
@@ -45,6 +47,10 @@ export default function KbPage({ searchParams }: Props) {
             {/* 제품 릴리즈 노트(JENNIFER5 Hotfix): 버전 구간 비교·취약점 번호 검색 */}
             <Link href="/kb/releases" className="btn-secondary">
               <ListChecks className="size-4" aria-hidden /> 릴리즈 노트
+            </Link>
+            {/* 아사나 문의: 제니퍼 본사 문의 기록. 제품 분류와 섞지 않는 별도 화면 (2026-12-20) */}
+            <Link href="/kb/asana" className="btn-secondary">
+              <MessagesSquare className="size-4" aria-hidden /> 아사나 문의
             </Link>
             <Link href="/kb/new" className="btn-primary">
               <Plus className="size-4" aria-hidden /> 문서 작성
@@ -75,10 +81,13 @@ async function KbBrowser({ searchParams }: Pick<Props, "searchParams">) {
   };
   const page = Math.max(1, Number.parseInt(p(sp.page) ?? "1", 10) || 1);
   // 검색어가 있으면 릴리즈 노트에서도 몇 건이 걸리는지 함께 센다 (예: KVE 번호를 검색했을 때 조치 버전으로 바로 가게)
-  const [{ rows, total }, facets, releaseHits] = await Promise.all([
+  // 아사나 문의는 별도 표라 왼쪽 목록에 전체 수를, 검색어가 있으면 걸리는 수를 따로 센다
+  const [{ rows, total }, facets, releaseHits, asanaTotal, asanaHits] = await Promise.all([
     searchKb(query, page),
     getKbFacets(),
     query.q ? countItemsMatching(query.q) : Promise.resolve(0),
+    countAsana(),
+    asanaWords(query.q).length ? countAsana(query.q) : Promise.resolve(0),
   ]);
 
   const drafts = sumFacets(facets, { status: "draft" });
@@ -89,7 +98,7 @@ async function KbBrowser({ searchParams }: Pick<Props, "searchParams">) {
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[14rem_minmax(0,1fr)]">
       {/* grid-cols-[minmax(0,1fr)]: 좁은 화면에서도 칸 너비를 화면 폭으로 묶는다. 그러지 않으면 가로 스크롤용 분류 목록의
           전체 길이만큼 칸이 늘어나 페이지 전체가 옆으로 밀린다 (2026-12-03 휴대폰 폭에서 발견) */}
-      <CategoryNav facets={facets} query={query} />
+      <CategoryNav facets={facets} query={query} asanaTotal={asanaTotal} />
 
       <div className="min-w-0 space-y-4">
         <form className="card flex flex-wrap gap-2 p-3" role="search" action="/kb">
@@ -130,6 +139,16 @@ async function KbBrowser({ searchParams }: Pick<Props, "searchParams">) {
           </Link>
         )}
 
+        {asanaHits > 0 && (
+          <Link
+            href={`/kb/asana?q=${encodeURIComponent(query.q ?? "")}`}
+            className="card flex items-center gap-2 border-violet-200 bg-violet-50/50 p-3 text-sm text-violet-900 hover:bg-violet-50"
+          >
+            <MessagesSquare className="size-4" aria-hidden />
+            아사나 문의(제니퍼 본사)에서도 <strong>{asanaHits}건</strong>이 검색됩니다. 본사 답변 보기 →
+          </Link>
+        )}
+
         {rows.length === 0 ? (
           <EmptyState query={query} />
         ) : learning ? (
@@ -157,7 +176,7 @@ async function KbBrowser({ searchParams }: Pick<Props, "searchParams">) {
  * 검색어는 건수에 반영하지 않는다 — 검색 결과를 분류별로 다시 세려면 조회가 한 번 더 필요해서, 전체 건수로 둔다.
  * 좁은 화면(휴대전화)에서는 가로로 미는 한 줄이 된다.
  */
-function CategoryNav({ facets, query }: { facets: KbFacet[]; query: KbQuery }) {
+function CategoryNav({ facets, query, asanaTotal }: { facets: KbFacet[]; query: KbQuery; asanaTotal: number }) {
   const scope = { kind: query.kind, status: query.status };
   const item = "flex items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-sm whitespace-nowrap";
   const on = "bg-blue-50 font-semibold text-blue-900";
@@ -213,6 +232,16 @@ function CategoryNav({ facets, query }: { facets: KbFacet[]; query: KbQuery }) {
             </li>
           );
         })}
+        {/* 아사나 문의: 제품 분류가 아니라 별도 화면이라 구분선 아래 따로 둔다 (2026-12-20 사용자 결정 "다른 카테고리와 구분") */}
+        <li className="shrink-0 lg:mt-2 lg:border-t lg:border-slate-200 lg:pt-2">
+          <p className="hidden px-2.5 pb-1 text-xs font-semibold text-slate-500 lg:block">본사 문의</p>
+          <Link href="/kb/asana" title="제니퍼 본사에 아사나로 문의한 내용과 답변 (별도 화면)" className={clsx(item, off)}>
+            <span className="inline-flex items-center gap-1.5">
+              <MessagesSquare className="size-3.5 text-violet-600" aria-hidden /> 아사나 문의
+            </span>{" "}
+            {count(asanaTotal)}
+          </Link>
+        </li>
       </ul>
       {/* 좁은 화면에서는 주제를 분류 줄 아래 한 줄로 따로 보여 준다 */}
       {query.category && (
