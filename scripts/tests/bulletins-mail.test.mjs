@@ -122,3 +122,46 @@ test(".html 모양(첫 줄 정보 + 본문 그대로)도 읽고, 같은 메일�
     assert.match(r.out, /전체 4통, 새로 볼 메일 3통/);
     assert.match(r.out, /새 보안공지 1건/);
   }));
+
+// ── 한글 정리 파일 (2026-12-25) ─────────────────────────────────────────
+
+const todo = (...args) => {
+  const r = spawnSync(process.execPath, ["scripts/import/bulletins-brief-todo.mjs", ...args], { cwd: repo, encoding: "utf8" });
+  return { code: r.status, out: `${r.stdout}${r.stderr}` };
+};
+
+test("한글 정리: 정리 파일을 쓰면 '없는 문서'가 줄고, 깨진 파일은 경고만 하고 분류는 계속한다", () =>
+  withMailDir((dir) => {
+    assert.match(run("--dir", dir, "--no-db").out, /한글 정리: 있는 문서 0건, 없는 문서 11건/);
+    assert.match(todo("--dir", dir, "--list").out, /한글 정리가 없는 문서 11건/);
+
+    mkdirSync(join(dir, "mail", "brief"));
+    writeFileSync(join(dir, "mail", "brief", "a.json"), JSON.stringify([
+      { urls: ["https://www.ibm.com/support/pages/node/7300800"], what: "내용", why: "이유" },
+      { urls: ["https://www.ibm.com/support/pages/node/7275155"], what: "이유가 없음" },
+    ]), "utf8");
+    writeFileSync(join(dir, "mail", "brief", "b.json"), "[ 깨짐", "utf8");
+    const r = run("--dir", dir, "--no-db");
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /있는 문서 1건, 없는 문서 10건/);
+    assert.match(r.out, /경고: 한글 정리를 건너뜁니다\(a\.json\) 2번째: what·why/);
+    assert.match(r.out, /경고: 한글 정리 파일을 읽지 못했습니다\(b\.json\)/);
+    assert.match(r.out, /새 보안공지 1건/);
+
+    const t = todo("--dir", dir, "--list");
+    assert.equal(t.code, 0, t.out);
+    assert.match(t.out, /한글 정리가 없는 문서 10건 \(정리 있는 주소 1개\)/);
+    assert.doesNotMatch(t.out, /node\/7300800/);
+    assert.match(t.out, /node\/7275155/);
+  }));
+
+test("정리할 문서 보기: 메일 폴더가 없으면 0건, 잘못 친 옵션은 사용법과 함께 멈춘다", () => {
+  const none = todo("--dir", join(tmpdir(), "sbmail-없는폴더"), "--list");
+  assert.equal(none.code, 0, none.out);
+  assert.match(none.out, /한글 정리가 없는 문서 0건/);
+  for (const bad of [["--lst"], ["--dir"], ["--max", "많이"]]) {
+    const r = todo(...bad);
+    assert.equal(r.code, 2, bad.join(" "));
+    assert.match(r.out, /옵션을 확인해 주세요/);
+  }
+});

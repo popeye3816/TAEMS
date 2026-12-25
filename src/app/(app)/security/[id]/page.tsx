@@ -1,7 +1,8 @@
 // 보안공지 상세 화면 (/security/<id>)
 //
 // 화면 구성 (위에서 아래로)
-//   1. 머리: 제목, CVSS, 문서 번호·게시일·제품, IBM 원문 링크
+//   1. 머리: 제목, CVSS, 문서 번호·게시일·제품
+//   1-1. 한글 정리: 어떤 내용인지·왜 올렸는지·할 일 (메일로 온 공지만, 2026-12-25), 그 아래 IBM 원문 링크
 //   2. 고객사 판정 요약 (해당·미확인·해당 없음 고객사 수)
 //   3. 공지 내용: 요약, CVE 표(점수·CWE·벡터), 영향 버전, 해당 조건 피처, APAR/iFix·근본 해결, 우회책, 조치 원문
 //   4. 분석 메모 (사람이 덧붙인 것 — 재수집해도 남는다)
@@ -14,11 +15,12 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { requireRole } from "@/lib/auth";
 import { pathRoles } from "@/lib/roles";
-import { getBulletin, listVerdicts, type SbVerdict } from "@/lib/security-db";
+import { getBulletin, getBulletinBrief, listVerdicts, type SbVerdict } from "@/lib/security-db";
 import { SB_PRODUCT_LABEL, SB_STATUS_LABEL, customerStatus, type SbStatus } from "@/lib/security-bulletins";
 import { formatDateTime } from "@/lib/format";
 import { ContentSkeleton } from "@/components/page-header";
 import { CvssBadge, SourceBadge, StatusBadge } from "../badges";
+import { BriefCard } from "../brief";
 import { NoteForm, TitleForm, VerdictEditor } from "../forms";
 
 type Props = PageProps<"/security/[id]">;
@@ -41,7 +43,7 @@ async function Bulletin({ params }: Pick<Props, "params">) {
   const { id } = await params;
   const b = await getBulletin(id);
   if (!b) notFound();
-  const verdicts = await listVerdicts(b.id);
+  const [verdicts, brief] = await Promise.all([listVerdicts(b.id), getBulletinBrief(b.doc_no)]);
 
   // 고객사별로 묶고 요약 판정을 붙인다. 해당 → 미확인 → 해당 없음 순으로, 같은 판정 안에서는 이름 순
   const byCustomer = new Map<string, SbVerdict[]>();
@@ -67,10 +69,13 @@ async function Bulletin({ params }: Pick<Props, "params">) {
         <h1 className="text-xl font-semibold text-slate-900">{b.ko_title}</h1>
         <p className="text-sm text-slate-500" lang="en">{b.title}</p>
         <TitleForm id={b.id} value={b.title_ko} auto={b.auto_ko_title} />
-        <a href={b.url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-sm text-blue-800 hover:underline">
-          IBM 원문 열기 <ExternalLink className="size-3.5" aria-hidden />
-        </a>
       </header>
+
+      {brief && <BriefCard brief={brief} />}
+      {/* 한글로 내용을 확인한 뒤 IBM 으로 가도록 정리 아래에 둔다 (2026-12-25 사용자 요청) */}
+      <a href={b.url} target="_blank" rel="noreferrer noopener" className="btn-secondary inline-flex items-center gap-1">
+        IBM 페이지에서 원문 보기 <ExternalLink className="size-4" aria-label="(새 탭)" />
+      </a>
 
       {b.kind === "security" && (
         <section className="card flex flex-wrap items-center gap-3 p-4 text-sm" aria-label="고객사 판정 요약">

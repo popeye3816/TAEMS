@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { parseBrief, type SbBrief } from "@/lib/security-mail";
 import { customerStatus, displayKoreanTitle, type SbAffected, type SbCollectRun, type SbCve, type SbMailItem, type SbStatus } from "@/lib/security-bulletins";
 
 // 보안공지 조회 (서버 전용). 로그인한 사람의 권한(RLS)으로 실행되며, 관리자·엔지니어만 읽을 수 있다.
@@ -67,6 +68,9 @@ export async function listCollectRuns(): Promise<SbCollectRun[]> {
   return data;
 }
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i; // 주소에 이상한 값이 오면 조회하지 않고 "없음"
+const MAIL_ITEM_COLUMNS = "id, url, received_at, kind, category, title, title_ko, apar, doc_no, brief";
+
 /**
  * 최근 IBM 알림 (화면 "최근 IBM 알림" 칸). 받은 시각 새것부터 40줄 — 하루 몇 건이라 1~2주치.
  * 표가 아직 없거나 읽기 실패면 빈 목록 — 목록 화면 전체가 멈추지 않게 한다.
@@ -75,12 +79,31 @@ export async function listMailItems(): Promise<SbMailItem[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("security_mail_items")
-    .select("url, received_at, kind, category, title, title_ko, apar, doc_no")
+    .select(MAIL_ITEM_COLUMNS)
     .order("received_at", { ascending: false })
     .order("title")
     .limit(40);
   if (error) return [];
-  return data;
+  return data.map((r) => ({ ...r, brief: parseBrief(r.brief) }));
+}
+
+/** 알림 하나 (상세 화면 /security/alerts/<id>). 없으면 null */
+export async function getMailItem(id: string): Promise<SbMailItem | null> {
+  if (!UUID.test(id)) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("security_mail_items").select(MAIL_ITEM_COLUMNS).eq("id", id).maybeSingle();
+  if (error) throw new Error(`IBM 알림 조회 실패: ${error.message}`);
+  return data && { ...data, brief: parseBrief(data.brief) };
+}
+
+/**
+ * 보안공지 하나의 한글 정리 (공지 상세 화면 위쪽). 정리는 메일 알림 줄에 붙어 있으므로 문서 번호로 찾는다.
+ * 메일로 오지 않은 공지(CSAF 목록으로만 수집한 것)이거나 읽기 실패면 null — 정리 칸만 빠지고 나머지 화면은 그대로 보인다.
+ */
+export async function getBulletinBrief(docNo: string): Promise<SbBrief | null> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("security_mail_items").select("brief").eq("kind", "bulletin").eq("node", docNo).limit(1).maybeSingle();
+  return parseBrief(data?.brief);
 }
 
 /** 판정 전체의 열쇠·상태만 (목록 요약용). Supabase API 는 한 번에 1000행까지라 나눠 읽는다 */

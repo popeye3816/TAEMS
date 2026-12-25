@@ -13,6 +13,8 @@
 //   3. 메일 속 문서 링크를 모두 DB security_mail_items 에 넣는다 → 보안공지 화면 "최근 IBM 알림" 칸 (2026-12-18 추가).
 //      관련 공지를 못 찾은 수정본은 다음 실행 때 APAR 로 다시 찾아 잇는다.
 //      저장 파일 첫 줄의 "ko"(문서별 한 줄 한글 요약)를 title_ko 칸에 넣고, 비어 있는 줄은 처리한 메일까지 보고 채운다 (2026-12-20).
+//      .import/bulletins/mail/brief/*.json 의 문서별 한글 정리(내용·올린 이유·할 일)를 brief 칸에 넣는다 → 알림 상세 화면 (2026-12-25).
+//      정리 파일이 원본이라, 파일을 고치면 다음 실행 때 DB 도 따라 바뀐다. 정리할 문서는 bulletins-brief-todo.mjs 로 본다.
 //   4. 처리한 메일 id 를 .import/bulletins/mail/처리기록.txt 에, 분류 결과를 .import/bulletins/mail/분류기록.md 에 남긴다.
 //
 // 사용법 (저장소 폴더에서)
@@ -29,7 +31,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from
 import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { parseDocNoList } from "../../src/lib/security-bulletins.ts";
-import { classifyMails, mailItemRows, parseSavedMail, reportMarkdown } from "../../src/lib/security-mail.ts";
+import { classifyMails, mailItemRows, parseBrief, parseBriefFile, parseSavedMail, reportMarkdown } from "../../src/lib/security-mail.ts";
 
 const HELP = `IBM 알림 메일 분류 → 새 보안공지 번호를 번호 파일에 더함
   node --env-file=<.env 파일> scripts/import/bulletins-mail.mjs [--apply] [--dir <폴더>] [--no-db]
@@ -55,6 +57,7 @@ const apply = has("--apply");
 const noDb = has("--no-db");
 const base = val("--dir") ?? ".import/bulletins";
 const inbox = join(base, "mail", "inbox");
+const briefDir = join(base, "mail", "brief"); // 문서별 한글 정리 (<이름>.json)
 const doneFile = join(base, "mail", "처리기록.txt");
 const reportFile = join(base, "mail", "분류기록.md");
 const listFile = join(base, "추가번호.txt");
@@ -114,6 +117,45 @@ async function fillKoreanTitles(db, allMails) {
   if (filled) console.log(`최근 IBM 알림: 한글 요약 ${filled}건을 채웠습니다`);
 }
 
+/**
+ * 정리 파일을 모두 읽어 주소 → 정리 로 만든다. 같은 주소가 여러 파일에 있으면 이름이 뒤인 파일(새것)이 이긴다.
+ * 깨진 파일·모자란 항목은 경고만 하고 나머지를 쓴다 — 정리 하나 때문에 메일 분류가 멈추면 안 되므로.
+ */
+function readBriefs() {
+  const out = new Map();
+  if (!existsSync(briefDir)) return out;
+  for (const f of readdirSync(briefDir).filter((n) => /\.json$/i.test(n)).sort()) {
+    try {
+      const { items, bad } = parseBriefFile(readFileSync(join(briefDir, f), "utf8"));
+      for (const [url, b] of items) out.set(url, b);
+      for (const b of bad) console.warn(`경고: 한글 정리를 건너뜁니다(${f}) ${b}`);
+    } catch (e) {
+      console.warn(`경고: 한글 정리 파일을 읽지 못했습니다(${f}): ${e.message}`);
+    }
+  }
+  return out;
+}
+
+/**
+ * 한글 정리를 알림 줄에 넣는다. DB 의 것과 다를 때만 쓴다(매일 같은 것을 다시 쓰지 않게).
+ * 실패해도 상세 화면에 "아직 정리 없음"이 보일 뿐이라 경고만 한다.
+ */
+async function saveBriefs(db, briefs) {
+  if (!briefs.size) return;
+  const { data, error } = await db.from("security_mail_items").select("url, brief").in("url", [...briefs.keys()]);
+  if (error) return console.warn(`경고: 한글 정리 넣기를 건너뜁니다: ${error.message}`);
+  let saved = 0;
+  for (const row of data) {
+    const b = briefs.get(row.url);
+    // DB(jsonb)는 칸 순서를 바꿔 돌려주므로, 같은 함수로 읽은 모양끼리 비교한다
+    if (JSON.stringify(parseBrief(row.brief)) === JSON.stringify(b)) continue;
+    const { error: e } = await db.from("security_mail_items").update({ brief: b }).eq("url", row.url);
+    if (e) console.warn(`경고: 한글 정리 넣기 실패(${row.url}): ${e.message}`);
+    else saved++;
+  }
+  if (saved) console.log(`최근 IBM 알림: 한글 정리 ${saved}건을 넣었습니다`);
+}
+
 async function main() {
   // 1. 아직 처리하지 않은 메일
   const done = readLines(doneFile);
@@ -135,6 +177,10 @@ async function main() {
     ids.add(m.id);
   }
   console.log(`${apply ? "[적용]" : "[미리보기]"} 메일 폴더 ${inbox}: 전체 ${files.length}통, 새로 볼 메일 ${mails.length}통`);
+
+  const briefs = readBriefs();
+  const noBrief = mailItemRows(allMails, new Map()).filter((r) => !briefs.has(r.url)).length;
+  console.log(`한글 정리: 있는 문서 ${briefs.size}건, 없는 문서 ${noBrief}건${noBrief ? " (bulletins-brief-todo.mjs 로 볼 수 있습니다)" : ""}`);
 
   // 2. 이미 아는 공지 번호와 APAR (DB + 번호 파일)
   const knownNodes = new Set(parseDocNoList(existsSync(listFile) ? readFileSync(listFile, "utf8") : ""));
@@ -180,6 +226,7 @@ async function main() {
     }
     await linkLaterBulletins(db, aparToDoc);
     await fillKoreanTitles(db, allMails);
+    await saveBriefs(db, briefs);
     console.log(`최근 IBM 알림: 문서 ${rows.length}건 확인 (이미 있던 주소는 건너뜀)`);
   }
   if (mails.length) appendFileSync(doneFile, mails.map((m) => `${m.id}\n`).join(""), "utf8");

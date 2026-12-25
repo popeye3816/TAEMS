@@ -5,7 +5,8 @@
 // 안전장치: DB 주소가 127.0.0.1·localhost 가 아니면 시험 전체를 건너뛴다 (운영 DB 에 시험 자료를 넣지 않게).
 // 시험이 넣은 줄(시험 전에 없던 주소, 시험이 남긴 수집 기록)은 끝나면 지운다.
 // 확인하는 것: 메일 3통 → 문서 11줄, 다시 돌려도 늘지 않음, 관련 공지 번호, 나중에 들어온 공지 잇기, 비로그인 읽기 차단,
-//             한글 요약(title_ko) 채우기·덮어쓰지 않기·새 메일과 함께 넣기 (2026-12-20, 마이그레이션 20261220100000 필요).
+//             한글 요약(title_ko) 채우기·덮어쓰지 않기·새 메일과 함께 넣기 (2026-12-20, 마이그레이션 20261220100000 필요),
+//             한글 정리(brief) 넣기·고치기·모양 검사 (2026-12-25, 마이그레이션 20261225000000 필요).
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -137,6 +138,34 @@ test("한글 요약: 새 메일과 함께 오면 넣을 때 바로 들어간다"
   assert.match(r.out, /새로 볼 메일 1통/);
   const { data } = await db.from("security_mail_items").select("kind, title, title_ko").eq("url", "https://www.ibm.com/support/pages/node/9999123").single();
   assert.deepEqual(data, { kind: "info", title: "Test info for title_ko", title_ko: "시험 안내 한글 요약" });
+});
+
+test("한글 정리: 파일 내용이 들어가고, 같으면 다시 쓰지 않고, 파일을 고치면 따라 바뀐다 (2026-12-25)", { skip }, async () => {
+  const doc = "https://www.ibm.com/support/pages/node/9999123"; // 바로 앞 시험이 넣은 줄
+  const file = join(dir, "mail", "brief", "a.json");
+  mkdirSync(join(dir, "mail", "brief"));
+  const write = (what) => writeFileSync(file, JSON.stringify([{ urls: [doc, "https://www.ibm.com/support/pages/node/9999124"], what, why: "시험 이유", action: null, basis: "page", docs: ["7300800"], checked_on: "2026-12-25" }]), "utf8");
+  const brief = async () => (await db.from("security_mail_items").select("brief").eq("url", doc).single()).data.brief;
+  assert.equal(await brief(), null);
+
+  write("처음 내용");
+  let r = apply();
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /한글 정리 1건을 넣었습니다/); // DB 에 없는 주소(9999124)는 세지 않는다
+  assert.deepEqual(await brief(), { what: "처음 내용", why: "시험 이유", action: null, basis: "page", docs: ["7300800"], checked_on: "2026-12-25" });
+
+  r = apply();
+  assert.doesNotMatch(r.out, /한글 정리 \d+건을 넣었습니다/, r.out);
+
+  write("고친 내용");
+  r = apply();
+  assert.match(r.out, /한글 정리 1건을 넣었습니다/);
+  assert.equal((await brief()).what, "고친 내용");
+});
+
+test("한글 정리 칸: 내용·이유가 없는 값은 DB 가 거부한다", { skip }, async () => {
+  const { error } = await db.from("security_mail_items").update({ brief: { what: "이유 없음" } }).eq("url", "https://www.ibm.com/support/pages/node/9999123");
+  assert.ok(error, "check 조건이 막아야 한다");
 });
 
 test("권한: 로그인하지 않으면 한 줄도 읽을 수 없다 (RLS)", { skip }, async () => {

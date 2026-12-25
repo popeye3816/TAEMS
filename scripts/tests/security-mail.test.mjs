@@ -316,3 +316,61 @@ test("koreanMailTitle: 안내는 요약 → 'IBM 안내 문서', 모르는 종�
   assert.equal(koreanMailTitle({ kind: "info", title: INFO_LABEL, apar: null }), "IBM 안내 문서");
   assert.equal(koreanMailTitle({ kind: "이상한값", title: "x", apar: null }), "IBM 안내 문서");
 });
+
+// ── 문서별 한글 정리 (2026-12-25: 알림을 누르면 내용·올린 이유를 먼저 보여 준다) ──
+
+import { mailKindHelp, mailRelatedDocs } from "../../src/lib/security-bulletins.ts";
+import { ibmDocBody, parseBrief, parseBriefFile, tidyUrl } from "../../src/lib/security-mail.ts";
+
+const BRIEF = { what: "내용", why: "이유", action: "할 일", basis: "page", docs: ["7300800"], checked_on: "2026-12-25" };
+
+test("parseBrief: 정상 값은 그대로, 내용·이유가 비면 null (반쪽 정리를 보이지 않는다)", () => {
+  assert.deepEqual(parseBrief(BRIEF), BRIEF);
+  for (const bad of [null, undefined, "글자", [], {}, { what: "내용" }, { what: "내용", why: "  " }, { what: 3, why: "이유" }]) assert.equal(parseBrief(bad), null, JSON.stringify(bad));
+});
+
+test("parseBrief: 모자란 칸은 안전한 쪽으로 — 근거를 안 적으면 mail, 이상한 번호·날짜는 버림, 긴 글은 2000자", () => {
+  assert.deepEqual(parseBrief({ what: " 가\r\n나 ", why: "다" }), { what: "가\n나", why: "다", action: null, basis: "mail", docs: [], checked_on: null });
+  const b = parseBrief({ ...BRIEF, basis: "원문", docs: ["7300800", 7300800, "../x", "12"], checked_on: "12/25", action: " ", what: "가".repeat(3000) });
+  assert.deepEqual([b.basis, b.docs, b.checked_on, b.action, b.what.length], ["mail", ["7300800"], null, null, 2000]);
+});
+
+test("parseBriefFile: 여러 주소가 정리 하나를 함께 쓰고, 추적 꼬리를 떼며, 모자란 항목은 이유를 알려 준다", () => {
+  const { items, bad } = parseBriefFile("\uFEFF" + JSON.stringify([
+    { ...BRIEF, urls: ["https://www.ibm.com/support/pages/node/7300800?myns=swgother&cm_sp=x", "https://www.ibm.com/support/pages/node/7300799"] },
+    { ...BRIEF, urls: ["https://example.com/1"] }, // IBM 주소가 아니면 받지 않는다
+    { urls: ["https://www.ibm.com/support/pages/node/1"], what: "내용만" },
+    null,
+  ]));
+  assert.deepEqual(items.map(([u]) => u), ["https://www.ibm.com/support/pages/node/7300800", "https://www.ibm.com/support/pages/node/7300799"]);
+  assert.deepEqual(items[0][1], BRIEF);
+  assert.equal(bad.length, 3);
+  assert.match(bad[0], /^2번째: urls/);
+  assert.match(bad[1], /^3번째: what·why/);
+  assert.throws(() => parseBriefFile("{ 깨짐"), SyntaxError);
+  assert.throws(() => parseBriefFile("{}"), /목록이어야 합니다/);
+});
+
+test("tidyUrl: 메일에서 뽑은 주소를 다시 넣어도 그대로다 (정리 파일의 주소와 DB 주소가 맞는다)", () => {
+  for (const m of [flash, digest, info]) for (const it of parseNotificationMail(m.html)) assert.equal(tidyUrl(it.url), it.url);
+  assert.equal(tidyUrl("https://www.ibm.com/mysupport/s/defect/aCIgJ000000NBsPWAW?myns=slc&mync=E&cm_sp=slc-_-NULL-_-E"), "https://www.ibm.com/mysupport/s/defect/aCIgJ000000NBsPWAW");
+});
+
+test("ibmDocBody: 검색 안내·의견 보내기·제품 분류 JSON 을 빼고 본문과 고친 날만 남긴다", () => {
+  const text = ["제목", "No results were found for your search query.", "Search results are not available at this time. Please try again later", "제목", "Abstract", " 본문 ", "", '[{"Type":"MASTER"}]', "Was this topic helpful?", "Modified date:", "16 December 2026", "UID"].join("\n");
+  assert.equal(ibmDocBody(text), "제목\nAbstract\n본문\n(문서 고친 날: 16 December 2026)");
+  assert.equal(ibmDocBody("모양이 다른 문서\n둘째 줄"), "모양이 다른 문서\n둘째 줄"); // 표시 글을 못 찾으면 버리지 않고 모두 보여 준다
+  assert.equal(ibmDocBody(""), "");
+});
+
+test("mailRelatedDocs: APAR 로 이은 공지가 먼저, 원문을 읽고 이은 공지가 다음, 겹치면 한 번", () => {
+  assert.deepEqual(mailRelatedDocs({ doc_no: "7300764", brief: { ...BRIEF, docs: ["7300800", "7300764"] } }), ["7300764", "7300800"]);
+  assert.deepEqual(mailRelatedDocs({ doc_no: null, brief: BRIEF }), ["7300800"]); // SIP·RestEasy 수정본처럼 메일에 APAR 가 없던 것
+  assert.deepEqual(mailRelatedDocs({ doc_no: null, brief: null }), []);
+});
+
+test("mailKindHelp: 정리가 없을 때의 종류 설명, 모르는 종류는 안내(보안공지 아님)로", () => {
+  assert.match(mailKindHelp("bulletin"), /보안 취약점/);
+  assert.match(mailKindHelp("ifix"), /수정 파일/);
+  assert.match(mailKindHelp("이상한값"), /보안공지가 아닙니다/);
+});

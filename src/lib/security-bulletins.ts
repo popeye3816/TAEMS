@@ -12,6 +12,9 @@
 // 이 파일은 Node 24 가 .ts 를 그대로 불러오는 기능으로 스크립트(scripts/import/bulletins-collect.mjs)에서도 쓴다.
 // 그래서 타입 전용 문법(enum, namespace 등 변환이 필요한 문법)은 쓰지 않는다.
 
+// 타입만 가져오므로 실행할 때는 사라진다 (순환 불러오기가 되지 않는다)
+import type { SbBrief } from "./security-mail";
+
 // ── 값 목록 ─────────────────────────────────────────────────────────────
 
 /** 판정용 서버의 제품 (DB check 조건과 같아야 한다 — 시험이 확인) */
@@ -764,6 +767,7 @@ export function cvssLevel(score: number | null | undefined): { key: "critical" |
 
 /** 화면 "최근 IBM 알림" 한 줄 (DB security_mail_items, 2026-12-18). 메일 분류 스크립트가 넣는다. */
 export type SbMailItem = {
+  id: string;
   url: string;
   received_at: string;
   kind: string; // bulletin | ifix | info
@@ -772,7 +776,23 @@ export type SbMailItem = {
   title_ko: string | null; // 메일 저장 예약 작업이 쓴 한 줄 한글 요약 (없으면 null)
   apar: string | null;
   doc_no: string | null; // 관련 보안공지 문서 번호 (없으면 null)
+  brief: SbBrief | null; // 한글 정리 (내용·올린 이유·할 일). 아직 없으면 null
 };
+
+/**
+ * 알림 한 줄과 관련된 보안공지 번호. 자동으로 이은 것(doc_no)이 먼저, 한글 정리에 적힌 것(brief.docs)이 다음.
+ * 왜 둘을 합치나: 메일 글자에 APAR 가 없는 수정본(RestEasy·SIP 등)은 자동으로 못 잇고, 문서 원문을 읽어야 알 수 있다.
+ */
+export function mailRelatedDocs(it: Pick<SbMailItem, "doc_no" | "brief">): string[] {
+  return [...new Set([...(it.doc_no ? [it.doc_no] : []), ...(it.brief?.docs ?? [])])];
+}
+
+/** 한글 정리가 아직 없을 때 상세 화면에 보일 종류 설명. 문서 내용을 짐작하지 않고 "이런 종류의 알림"이라고만 말한다 */
+export function mailKindHelp(kind: string): string {
+  if (kind === "bulletin") return "IBM이 제품의 보안 취약점을 알리는 공지입니다. 시스템에 수집되면 고객사별 해당 여부가 판정됩니다.";
+  if (kind === "ifix") return "IBM이 수정 파일(iFix·설치 파일)을 새로 올리거나 고쳤을 때 오는 알림입니다.";
+  return "IBM이 기술 문서나 공지를 새로 올리거나 고쳤을 때 오는 알림입니다. 보안공지가 아닙니다.";
+}
 
 // IBM Java SDK 설치 파일의 플랫폼 이름 → 짧은 한글 표기. 메일 글자 그대로(2026-12-19 메일로 확인). 표에 없으면 원문 그대로 쓴다
 const SDK_PLATFORM: Record<string, string> = {

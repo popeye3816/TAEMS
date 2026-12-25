@@ -9,7 +9,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import clsx from "clsx";
-import { AlertTriangle, CheckCircle2, ExternalLink, Server, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Server, X } from "lucide-react";
 import { requireRole } from "@/lib/auth";
 import { pathRoles } from "@/lib/roles";
 import { listBulletins, listCollectRuns, listMailItems, type SbListItem } from "@/lib/security-db";
@@ -20,6 +20,7 @@ import {
   collectStatus,
   filterBulletins,
   koreanMailTitle,
+  mailRelatedDocs,
   sbHref,
   sbMailKindLabel,
   type SbCollectStatus,
@@ -238,7 +239,9 @@ const TONE = {
 /**
  * "최근 IBM 알림" 칸 (2026-12-18): IBM 이 보낸 알림 메일 속 문서를 받은 순서대로 보인다.
  * 왜: 아래 목록은 보안공지만 보여서, IBM 이 수정본(iFix)·안내만 보낸 날에는 화면이 그대로라 수집이 멈춘 것처럼 보였다.
- * 보안공지·수정본은 관련 공지(시스템에 있으면)로 바로 가는 링크를 단다. 앞 SB_MAIL_VISIBLE 줄만 펼치고 나머지는 접는다.
+ * 줄을 누르면 IBM 으로 바로 나가지 않고 한글 정리가 있는 상세 화면이 열린다(2026-12-25 사용자 요청). IBM 링크는 상세 화면에 있다.
+ *   보안공지 → 판정까지 있는 /security/<id> (아직 수집 전이면 알림 상세), 수정본·안내 → /security/alerts/<id>
+ * 수정본은 관련 공지(시스템에 있으면)로 바로 가는 링크도 단다. 앞 SB_MAIL_VISIBLE 줄만 펼치고 나머지는 접는다.
  */
 function RecentMailItems({ items, bulletins }: { items: SbMailItem[]; bulletins: SbListItem[] }) {
   const byDoc = new Map(bulletins.map((b) => [b.doc_no, b]));
@@ -272,7 +275,9 @@ function MailItemList({ items, byDoc }: { items: SbMailItem[]; byDoc: Map<string
     <ul className="mt-2 divide-y divide-slate-100 text-sm">
       {items.map((it) => {
         const kind = sbMailKindLabel(it.kind);
-        const related = it.doc_no ? byDoc.get(it.doc_no) : undefined;
+        const own = it.doc_no ? byDoc.get(it.doc_no) : undefined; // 제목에 쓰는 공지 (APAR 로 이은 것)
+        const related = mailRelatedDocs(it).flatMap((d) => byDoc.get(d) ?? []); // 원문을 읽고 이은 것까지
+        const href = it.kind === "bulletin" && own ? `/security/${own.id}` : `/security/alerts/${it.id}`;
         return (
           <li key={it.url} className="grid gap-x-3 gap-y-0.5 py-1.5 sm:grid-cols-[8.5rem_4.5rem_minmax(0,1fr)]">
             <span className="whitespace-nowrap text-xs tabular-nums text-slate-500 sm:text-sm">{formatDateTime(it.received_at)}</span>
@@ -281,23 +286,20 @@ function MailItemList({ items, byDoc }: { items: SbMailItem[]; byDoc: Map<string
             </span>
             <span className="min-w-0">
               {/* 2026-12-16 결정: 한글 제목을 크게, 그 밑에 영문 원제목 (보안공지 목록과 같은 모양). 한글은 koreanMailTitle 규칙 */}
-              <span className="block break-words text-slate-800">{koreanMailTitle(it, related?.ko_title ?? null)}</span>
-              {/* 원문은 IBM 사이트라 새 탭으로 연다. 긴 원문(Java SDK 설명 등)은 두 줄까지만, 전체는 마우스를 올리면 보인다 */}
-              <a href={it.url} target="_blank" rel="noopener noreferrer" title={it.title} className="mt-0.5 line-clamp-2 break-words text-xs leading-5 text-slate-400 hover:text-blue-800 hover:underline" lang="en">
-                {it.title}
-                <ExternalLink className="ml-1 inline size-3" aria-label="IBM 원문 (새 탭)" />
-              </a>
-              {(related || it.apar) && (
+              {/* 제목과 원제목 어디를 눌러도 상세 화면으로 간다. 긴 원제목(Java SDK 설명 등)은 두 줄까지만, 전체는 마우스를 올리면 보인다 */}
+              <Link href={href} title={it.title} className="group block">
+                <span className="block break-words text-slate-800 group-hover:text-blue-800 group-hover:underline">{koreanMailTitle(it, own?.ko_title ?? null)}</span>
+                <span className="mt-0.5 line-clamp-2 break-words text-xs leading-5 text-slate-400" lang="en">{it.title}</span>
+              </Link>
+              {it.kind === "ifix" && (
                 <span className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-slate-500">
                   {it.apar && <span className="font-mono">{it.apar}</span>}
-                  {related ? (
-                    // 보안공지 줄은 자기 자신, 수정본 줄은 그 APAR 가 적힌 공지. 공지 한글 제목은 위 줄에 이미 있으므로 링크 글자만
-                    <Link href={`/security/${related.id}`} className="text-blue-800 hover:underline">
-                      {it.kind === "bulletin" ? "판정 보기" : "관련 공지 보기"}
+                  {related.map((b) => (
+                    <Link key={b.id} href={`/security/${b.id}`} title={b.ko_title} className="text-blue-800 hover:underline">
+                      관련 공지 보기
                     </Link>
-                  ) : (
-                    it.kind === "ifix" && <span title="보안과 관계없는 일반 수정이거나, 시스템에 들어오기 전의 예전 공지">관련 보안공지 없음</span>
-                  )}
+                  ))}
+                  {related.length === 0 && <span title="보안과 관계없는 일반 수정이거나, 시스템에 들어오기 전의 예전 공지">관련 보안공지 없음</span>}
                 </span>
               )}
             </span>

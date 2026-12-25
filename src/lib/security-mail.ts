@@ -40,6 +40,16 @@ function decode(s: string): string {
     .trim();
 }
 
+/**
+ * IBM 문서 주소에서 추적용 꼬리(myns·cm_sp 등)를 뗀다. 같은 문서가 메일마다 다른 꼬리를 달고 와도 하나로 보기 위함.
+ * 메일 분류와 한글 정리 파일이 같은 함수를 써야 주소가 서로 맞는다.
+ */
+export function tidyUrl(href: string): string {
+  const node = /ibm\.com\/support\/pages\/node\/(\d+)/i.exec(href);
+  if (node) return `https://www.ibm.com/support/pages/node/${node[1]}`;
+  return href.trim().replace(/[?&](myns|mynp|mync|cm_sp|source)=[^&]*/g, "").replace(/\?$/, "");
+}
+
 /** 링크 앞머리로 종류를 정한다. 모르는 앞머리는 보안공지로 보지 않는다(추측으로 수집하지 않음). */
 export function kindOf(category: string, title: string): MailItemKind {
   const c = category.toLowerCase();
@@ -74,10 +84,7 @@ export function parseNotificationMail(html: string): MailItem[] {
     const isFix = /ibm\.com\/support\/fixcentral\//i.test(href);
     const isDefect = /ibm\.com\/mysupport\/s\/defect\//i.test(href);
     if (!nodeMatch && !isFix && !isDefect) continue;
-    // 추적용 꼬리(myns·cm_sp 등)를 뗀다 — 같은 문서가 메일마다 다른 꼬리를 달고 와도 하나로 보기 위함
-    const url = nodeMatch
-      ? `https://www.ibm.com/support/pages/node/${nodeMatch[1]}`
-      : href.replace(/[?&](myns|mynp|mync|cm_sp|source)=[^&]*/g, "").replace(/\?$/, "");
+    const url = tidyUrl(href);
     if (seen.has(url)) continue;
     seen.add(url);
     // "종류: 제목" — 첫 쌍점 앞을 종류로 본다. 쌍점이 없으면 종류 없음(info)
@@ -251,6 +258,79 @@ export function mailItemRows(mails: SavedMail[], aparToDoc: Map<string, string>)
     }
   }
   return [...out.values()];
+}
+
+// ── 문서별 한글 정리 (2026-12-25) ───────────────────────────────────────
+
+/** 알림 상세 화면에 보일 한글 정리. DB security_mail_items.brief 와 같은 모양 */
+export type SbBrief = {
+  what: string; // 어떤 내용인가
+  why: string; // IBM 이 왜 올렸나
+  action: string | null; // 우리가 할 일 (없으면 null)
+  basis: "page" | "mail"; // page: IBM 문서 원문을 읽고 씀, mail: 원문은 로그인이 필요해 메일 글자만 보고 씀
+  docs: string[]; // 관련 보안공지 문서 번호 (APAR 가 메일에 없어 자동으로 못 이은 것까지)
+  checked_on: string | null; // 원문을 확인한 날 YYYY-MM-DD
+};
+
+const BRIEF_MAX = 2000;
+
+/**
+ * 한글 정리 하나를 읽는다 (정리 파일의 한 항목, 또는 DB 의 brief 칸).
+ * 돌려주는 값: SbBrief. what·why 가 없거나 모양이 다르면 null — 반쪽 정리를 화면에 보이지 않는다.
+ * basis 를 적지 않았으면 "mail" 로 본다(원문을 읽었다고 잘못 말하지 않게).
+ */
+export function parseBrief(v: unknown): SbBrief | null {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const o = v as Record<string, unknown>;
+  // 줄바꿈은 살리고(화면에서 줄로 보임) 앞뒤 공백만 뗀다
+  const str = (x: unknown) => (typeof x === "string" ? x.replace(/\r\n/g, "\n").trim().slice(0, BRIEF_MAX) : "");
+  const what = str(o.what);
+  const why = str(o.why);
+  if (!what || !why) return null;
+  return {
+    what,
+    why,
+    action: str(o.action) || null,
+    basis: o.basis === "page" ? "page" : "mail",
+    docs: Array.isArray(o.docs) ? [...new Set(o.docs.map(String).filter((d) => /^\d{6,9}$/.test(d)))] : [],
+    checked_on: typeof o.checked_on === "string" && /^\d{4}-\d{2}-\d{2}$/.test(o.checked_on) ? o.checked_on : null,
+  };
+}
+
+/**
+ * 정리 파일(.import/bulletins/mail/brief/<이름>.json) 하나를 읽는다.
+ * 모양: [ { "urls": ["문서 주소", …], "what": …, "why": …, "action": …, "basis": …, "docs": […], "checked_on": … }, … ]
+ *       urls 에 여러 주소를 적으면 같은 정리를 함께 쓴다 (플랫폼만 다른 설치 파일 7개 등).
+ * 돌려주는 값: items — [주소, 정리] 목록, bad — 읽지 못한 항목의 설명 (부르는 쪽이 경고로 보여 준다)
+ * 오류: JSON 이 깨졌거나 목록이 아니면 Error
+ */
+export function parseBriefFile(text: string): { items: [string, SbBrief][]; bad: string[] } {
+  const list = JSON.parse(text.replace(/^\uFEFF/, ""));
+  if (!Array.isArray(list)) throw new Error("정리 파일은 [ … ] 목록이어야 합니다");
+  const items: [string, SbBrief][] = [];
+  const bad: string[] = [];
+  list.forEach((e, i) => {
+    const urls = Array.isArray(e?.urls) ? e.urls.filter((u: unknown): u is string => typeof u === "string" && /^https:\/\/www\.ibm\.com\//.test(u)) : [];
+    const b = parseBrief(e);
+    if (!urls.length) bad.push(`${i + 1}번째: urls 에 https://www.ibm.com/ 주소가 없습니다`);
+    else if (!b) bad.push(`${i + 1}번째: what·why 가 비어 있습니다`);
+    else for (const u of urls) items.push([tidyUrl(u), b]);
+  });
+  return { items, bad };
+}
+
+/**
+ * IBM 지원 문서 글자(htmlToText 결과)에서 본문만 남긴다. 한글 정리를 쓸 때 읽기 위한 것이라 DB 에는 넣지 않는다.
+ * 앞의 검색 안내("No results were found …")와 뒤의 의견 보내기, 제품 분류용 JSON 줄을 뺀다.
+ */
+export function ibmDocBody(text: string): string {
+  const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
+  const start = lines.findIndex((l) => l.startsWith("Search results are not available at this time"));
+  const end = lines.findIndex((l) => l.startsWith("Was this topic helpful"));
+  const modified = lines.indexOf("Modified date:");
+  const body = lines.slice(start + 1, end > start ? end : undefined).filter((l) => !l.startsWith("[{"));
+  if (modified > 0 && lines[modified + 1]) body.push(`(문서 고친 날: ${lines[modified + 1]})`);
+  return body.join("\n");
 }
 
 /** 분류 결과를 사람이 읽는 Markdown 으로 (기록 파일·로그용). */

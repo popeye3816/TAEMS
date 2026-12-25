@@ -1515,6 +1515,7 @@ export type Database = {
       security_mail_items: {
         Row: {
           apar: string | null
+          brief: Json | null
           category: string
           created_at: string
           doc_no: string | null
@@ -1528,6 +1529,7 @@ export type Database = {
         }
         Insert: {
           apar?: string | null
+          brief?: Json | null
           category?: string
           created_at?: string
           doc_no?: string | null
@@ -1541,6 +1543,7 @@ export type Database = {
         }
         Update: {
           apar?: string | null
+          brief?: Json | null
           category?: string
           created_at?: string
           doc_no?: string | null
